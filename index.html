@@ -1,0 +1,2982 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>碳汇开发人员工作平台</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script src="data/market_data.js"></script>
+<script src="data/news.js"></script>
+<style>
+:root {
+  --bg: #f0f4f0;
+  --card-bg: #ffffff;
+  --primary: #2d8a4e;
+  --primary-light: #e8f5e9;
+  --text: #1a1a2e;
+  --text-secondary: #555;
+  --border: #ddd;
+  --shadow: 0 2px 8px rgba(0,0,0,0.06);
+  --radius: 10px;
+  --warning: #e67e22;
+  --danger: #e74c3c;
+  --success: #27ae60;
+  --sidebar-w: 220px;
+  --topbar-h: 56px;
+}
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, "PingFang SC", "Microsoft YaHei", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ── Sidebar ── */
+.sidebar {
+  width: var(--sidebar-w);
+  background: #1b3a2d;
+  color: #fff;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: fixed; top: 0; left: 0; bottom: 0;
+  z-index: 100;
+}
+.sidebar-brand {
+  padding: 18px 20px;
+  font-size: 1.1rem;
+  font-weight: 700;
+  border-bottom: 1px solid rgba(255,255,255,.1);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.sidebar-brand i { color: #4caf50; font-size: 1.4rem; }
+.sidebar-nav { flex: 1; overflow-y: auto; padding: 8px 0; }
+.sidebar-nav a {
+  display: flex; align-items: center; gap: 10px;
+  padding: 12px 20px;
+  color: #bcc9c1;
+  text-decoration: none;
+  font-size: .9rem;
+  transition: .15s;
+  border-left: 3px solid transparent;
+}
+.sidebar-nav a:hover { color: #fff; background: rgba(255,255,255,.05); }
+.sidebar-nav a.active {
+  color: #4caf50;
+  background: rgba(76,175,80,.12);
+  border-left-color: #4caf50;
+  font-weight: 600;
+}
+.sidebar-footer {
+  padding: 12px 20px;
+  font-size: .75rem;
+  color: #7a8c7e;
+  border-top: 1px solid rgba(255,255,255,.1);
+}
+
+/* ── Main ── */
+.main {
+  margin-left: var(--sidebar-w);
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+}
+.topbar {
+  height: var(--topbar-h);
+  background: #fff;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 24px;
+  box-shadow: var(--shadow);
+  position: sticky; top: 0; z-index: 50;
+}
+.topbar-title { font-size: 1.1rem; font-weight: 600; }
+.topbar-right { display: flex; align-items: center; gap: 16px; font-size: .85rem; color: var(--text-secondary); }
+.topbar-right .badge { background: var(--danger); color: #fff; border-radius: 12px; padding: 2px 8px; font-size: .7rem; }
+
+/* ── Content ── */
+.content { padding: 20px 24px; flex: 1; }
+.section { display: none; }
+.section.active { display: block; }
+
+/* ── Cards ── */
+.card {
+  background: var(--card-bg);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 18px 20px;
+  margin-bottom: 16px;
+}
+.card-header {
+  display: flex; align-items: center; gap: 10px;
+  font-weight: 700; font-size: 1rem;
+  margin-bottom: 14px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.card-header i { color: var(--primary); font-size: 1.1rem; }
+.grid-2 { display: grid; grid-template-columns: repeat(2,1fr); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(3,1fr); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; }
+.grid-2-1 { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; }
+
+/* ── KPI ── */
+.kpi {
+  text-align: center;
+  padding: 14px;
+  background: var(--primary-light);
+  border-radius: var(--radius);
+}
+.kpi-label { font-size: .78rem; color: var(--text-secondary); margin-bottom: 4px; }
+.kpi-value { font-size: 1.6rem; font-weight: 700; color: var(--primary); }
+.kpi-sub { font-size: .7rem; color: var(--text-secondary); margin-top: 2px; }
+.kpi.warn { background: #fff8e1; }
+.kpi.warn .kpi-value { color: var(--warning); }
+.kpi.danger { background: #ffebee; }
+.kpi.danger .kpi-value { color: var(--danger); }
+
+/* ── Table ── */
+table { width: 100%; border-collapse: collapse; font-size: .85rem; }
+th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--border); }
+th { background: #f8faf8; font-weight: 600; color: var(--text-secondary); font-size: .8rem; }
+tr:hover td { background: #f5fbf5; }
+.tag {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 10px;
+  font-size: .72rem;
+  font-weight: 600;
+}
+.tag-green  { background: #e8f5e9; color: #2e7d32; }
+.tag-blue   { background: #e3f2fd; color: #1565c0; }
+.tag-orange { background: #fff3e0; color: #e65100; }
+.tag-red    { background: #ffebee; color: #c62828; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 7px 14px; border: none; border-radius: 6px;
+  font-size: .82rem; cursor: pointer; font-weight: 500;
+  transition: .15s;
+}
+.btn-primary { background: var(--primary); color: #fff; }
+.btn-primary:hover { background: #246f3e; }
+.btn-outline { background: #fff; color: var(--primary); border: 1px solid var(--primary); }
+.btn-outline:hover { background: var(--primary-light); }
+.btn-sm { padding: 4px 10px; font-size: .75rem; }
+.btn-danger { background: var(--danger); color: #fff; }
+.btn-danger:hover { background: #c62828; }
+
+/* ── Filter bar ── */
+.filter-bar {
+  display: flex; gap: 10px; flex-wrap: wrap; align-items: center;
+  margin-bottom: 12px;
+}
+.filter-bar select, .filter-bar input {
+  padding: 6px 10px; border: 1px solid var(--border); border-radius: 6px;
+  font-size: .82rem; background: #fff;
+}
+
+/* ── Modal ── */
+.modal-overlay {
+  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: rgba(0,0,0,.4); z-index: 200;
+  justify-content: center; align-items: center;
+}
+.modal-overlay.show { display: flex; }
+.modal {
+  background: #fff; border-radius: 12px; width: 520px; max-width: 90vw;
+  max-height: 80vh; overflow-y: auto; box-shadow: 0 8px 32px rgba(0,0,0,.15);
+}
+.modal-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 16px 20px; border-bottom: 1px solid var(--border);
+  font-weight: 700;
+}
+.modal-body { padding: 20px; }
+.modal-footer {
+  padding: 14px 20px; border-top: 1px solid var(--border);
+  display: flex; justify-content: flex-end; gap: 8px;
+}
+.modal .form-group { margin-bottom: 12px; }
+.modal .form-group label { display: block; font-size: .82rem; color: var(--text-secondary); margin-bottom: 4px; }
+.modal .form-group input, .modal .form-group select, .modal .form-group textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px; font-size: .85rem;
+}
+
+/* ── ROI form inputs ── */
+#section-roi input[type="number"],
+#section-roi select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid rgba(45,138,78,.15);
+  border-radius: 6px;
+  font-size: .85rem;
+  background: #fafdfa;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s;
+  color: var(--text);
+}
+#section-roi input[type="number"]:focus,
+#section-roi select:focus {
+  border-color: rgba(45,138,78,.45);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(45,138,78,.06);
+}
+
+	/* ── News ── */
+	.news-item {
+	  padding: 12px 0; border-bottom: 1px solid #f0f0f0;
+	  display: flex; gap: 12px; align-items: flex-start;
+	}
+	.news-item:last-child { border-bottom: none; }
+	.news-meta { flex-shrink: 0; min-width: 60px; }
+	.news-body { flex: 1; min-width: 0; }
+	.news-title { font-size: .88rem; font-weight: 600; color: var(--text); margin-bottom: 3px; line-height: 1.4; }
+	.news-summary { font-size: .78rem; color: var(--text-secondary); line-height: 1.45; }
+	.news-time { font-size: .72rem; color: #aaa; white-space: nowrap; margin-top: 2px; }
+
+/* ── Tabs ── */
+.tabs { display: flex; gap: 0; margin-bottom: 14px; border-bottom: 2px solid var(--border); }
+.tab-btn {
+  padding: 8px 18px; border: none; background: none;
+  font-size: .85rem; cursor: pointer; font-weight: 500;
+  color: var(--text-secondary);
+  border-bottom: 2px solid transparent; margin-bottom: -2px;
+  transition: .15s;
+}
+.tab-btn.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+.tab-pane { display: none; }
+.tab-pane.active { display: block; }
+.intl-pane { display: none; }
+.intl-pane.active { display: block; }
+
+/* ── Calculator ── */
+.calc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.calc-result {
+  background: var(--primary-light);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.calc-result h4 { margin: 0 0 8px; color: var(--primary); }
+.calc-result .big-number { font-size: 2rem; font-weight: 700; color: var(--primary); }
+
+/* ── Comparison table ── */
+.compare-table th:first-child, .compare-table td:first-child { position: sticky; left: 0; background: #fff; }
+
+/* ── Responsive ── */
+@media (max-width: 1024px) {
+  .grid-3, .grid-4 { grid-template-columns: repeat(2,1fr); }
+  .grid-2-1 { grid-template-columns: 1fr; }
+  .calc-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 768px) {
+  .auth-company { top: 16px; left: 18px; font-size: .95rem; }
+  .auth-company .co-icon { width: 28px; height: 28px; font-size: .8rem; border-radius: 8px; }
+  .sidebar { width: 60px; }
+  .sidebar-brand span, .sidebar-nav a span { display: none; }
+  .sidebar-nav a { justify-content: center; padding: 12px 0; }
+  .main { margin-left: 60px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  table { font-size: .75rem; }
+  th, td { padding: 6px 8px; }
+}
+/* ── Position tag overrides ── */
+.tag-p-green  { background: #ecfdf5; color: #059669; }
+.tag-p-blue   { background: #eff6ff; color: #2563eb; }
+.tag-p-amber  { background: #fffbeb; color: #d97706; }
+.tag-p-rose   { background: #fff1f2; color: #e11d48; }
+.tag-p-teal   { background: #f0fdfa; color: #0d9488; }
+
+	/* ── Auth Overlay ── */
+	.auth-overlay {
+	  display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+	  background: linear-gradient(135deg, #1b5e20 0%, #2e7d32 40%, #388e3c 70%, #43a047 100%);
+	  z-index: 9999;
+	  justify-content: center; align-items: center;
+	}
+	.auth-overlay::before {
+	  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+	  background: url('data/forest-bg.jpg') center/cover no-repeat;
+	  opacity: 1;
+	  z-index: 0;
+	}
+	.auth-company {
+	  position: absolute; top: 28px; left: 36px;
+	  z-index: 2;
+	  font-size: 1.25rem; font-weight: 700; color: #fff;
+	  text-shadow: 0 2px 8px rgba(0,0,0,.25);
+	  letter-spacing: .04em;
+	  display: flex; align-items: center; gap: 10px;
+	}
+	.auth-company .co-icon {
+	  display: inline-flex; align-items: center; justify-content: center;
+	  width: 36px; height: 36px;
+	  background: rgba(255,255,255,.2);
+	  backdrop-filter: blur(6px);
+	  border-radius: 10px;
+	  font-size: 1rem;
+	}
+	.auth-overlay::after {
+	  content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+	  background: none;
+	  z-index: 0;
+	}
+	.auth-overlay.show { display: flex; }
+	.auth-card {
+	  background: rgba(255,255,255,0.88);
+	  backdrop-filter: blur(20px);
+	  -webkit-backdrop-filter: blur(20px);
+	  border-radius: 18px; width: 420px; max-width: 92vw;
+	  box-shadow: 0 8px 40px rgba(0,0,0,.12), 0 1px 3px rgba(0,0,0,.06);
+	  overflow: hidden;
+	  position: relative; z-index: 1;
+	  border: 1px solid rgba(255,255,255,0.6);
+	}
+	.auth-header {
+	  text-align: center; padding: 32px 28px 0;
+	}
+	.auth-header .logo-icon {
+	  display: inline-flex; align-items: center; justify-content: center;
+	  width: 64px; height: 64px;
+	  background: linear-gradient(135deg, #e8f5e9 0%, #c8e6c9 100%);
+	  border-radius: 18px;
+	  font-size: 2rem; color: var(--primary);
+	  margin-bottom: 14px;
+	  box-shadow: 0 4px 16px rgba(45,138,78,.15);
+	}
+	.auth-header h2 {
+	  font-size: 1.35rem; font-weight: 700; color: #1b3a2d;
+	  margin: 0; letter-spacing: .03em;
+	}
+	.auth-header .brand-subtitle {
+	  font-size: .78rem; color: #6b8a75;
+	  margin: 6px 0 0;
+	  display: flex; align-items: center; justify-content: center; gap: 8px;
+	}
+	.auth-header .brand-subtitle::before,
+	.auth-header .brand-subtitle::after {
+	  content: ''; display: block; width: 28px; height: 1px;
+	  background: linear-gradient(90deg, transparent, #a5d6a7);
+	}
+	.auth-header .brand-subtitle::after {
+	  background: linear-gradient(90deg, #a5d6a7, transparent);
+	}
+	.auth-tabs { display: flex; border-bottom: 1px solid rgba(0,0,0,.06); margin-top: 20px; }
+	.auth-tab {
+	  flex: 1; padding: 11px; border: none; background: none;
+	  font-size: .88rem; cursor: pointer; font-weight: 500;
+	  color: #8a9e8f;
+	  border-bottom: 2px solid transparent; margin-bottom: -1px;
+	  transition: .2s;
+	}
+	.auth-tab:hover { color: #4a7c5a; }
+	.auth-tab.active { color: var(--primary); border-bottom-color: var(--primary); font-weight: 600; }
+	.auth-body { padding: 22px 28px 18px; }
+	.auth-body .form-group { margin-bottom: 14px; }
+	.auth-body .form-group label {
+	  display: block; font-size: .78rem; color: #5a7a62; margin-bottom: 5px; font-weight: 600;
+	}
+	.auth-body .form-group input {
+	  width: 100%; padding: 11px 14px;
+	  border: 1px solid rgba(45,138,78,.18); border-radius: 10px;
+	  font-size: .9rem; background: rgba(255,255,255,.7);
+	  transition: all .2s;
+	}
+	.auth-body .form-group input:focus {
+	  border-color: var(--primary); outline: none;
+	  background: #fff;
+	  box-shadow: 0 0 0 4px rgba(45,138,78,.08);
+	}
+	.auth-error { color: var(--danger); font-size: .76rem; margin-top: -6px; margin-bottom: 8px; min-height: 18px; }
+	.auth-success { color: var(--success); font-size: .76rem; margin-top: -6px; margin-bottom: 8px; min-height: 18px; }
+	.auth-body .btn {
+	  width: 100%; justify-content: center; padding: 12px; font-size: .92rem;
+	  border-radius: 10px; font-weight: 600;
+	}
+	.auth-footer {
+	  text-align: center; padding: 8px 20px 20px;
+	  font-size: .7rem; color: #a0b8a5;
+	}
+	/* ── Topbar User ── */
+	.topbar-default-info { display: none; align-items: center; gap: 16px; font-size: .85rem; color: var(--text-secondary); }
+	.topbar-user {
+	  display: none; align-items: center; gap: 10px;
+	  font-size: .85rem; color: var(--text-secondary);
+	}
+	.topbar-user .user-icon { color: var(--primary); font-size: 1.1rem; }
+	.topbar-user .user-name { font-weight: 600; color: var(--text); }
+	.topbar-user .btn-logout { padding: 3px 10px; font-size: .75rem; }
+
+	/* ── Admin only link ── */
+	a.admin-only { display: none !important; }
+	a.admin-only.visible { display: flex !important; }
+
+	/* ── Admin table action buttons ── */
+	.action-btns { display: flex; gap: 6px; }
+</style>
+</head>
+<body>
+
+<!-- ════════════ AUTH OVERLAY ════════════ -->
+<div class="auth-overlay show" id="authOverlay">
+  <div class="auth-company">
+    <span class="co-icon"><i class="fa-solid fa-leaf"></i></span>
+    <span>四川天府中碳环保科技有限公司</span>
+  </div>
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="logo-icon"><i class="fa-solid fa-leaf"></i></div>
+      <h2>碳汇开发人员工作平台</h2>
+      <div class="brand-subtitle">Forest Carbon Sink · 专业碳汇开发管理</div>
+    </div>
+    <div class="auth-tabs" id="authTabs">
+      <button class="auth-tab active" data-tab="login">🔑 登录</button>
+      <button class="auth-tab" data-tab="register">📝 注册</button>
+    </div>
+    <div class="auth-body">
+      <!-- Login Form -->
+      <form id="loginForm" onsubmit="return false;">
+        <div class="form-group"><label>用户名</label><input type="text" id="loginUser" placeholder="请输入用户名" autocomplete="username"></div>
+        <div class="form-group"><label>密码</label><input type="password" id="loginPass" placeholder="请输入密码" autocomplete="current-password"></div>
+        <div class="auth-error" id="loginError"></div>
+        <button type="submit" class="btn btn-primary" onclick="doLogin()"><i class="fa-solid fa-right-to-bracket"></i> 登 录</button>
+      </form>
+      <!-- Register Form (hidden initially) -->
+      <form id="registerForm" onsubmit="return false;" style="display:none">
+        <div class="form-group"><label>用户名</label><input type="text" id="regUser" placeholder="请输入用户名（至少3位）" autocomplete="off"></div>
+        <div class="form-group"><label>密码</label><input type="password" id="regPass" placeholder="请输入密码（至少4位）" autocomplete="new-password"></div>
+        <div class="form-group"><label>确认密码</label><input type="password" id="regPass2" placeholder="请再次输入密码" autocomplete="new-password"></div>
+        <div class="auth-error" id="regError"></div>
+        <div class="auth-success" id="regSuccess"></div>
+        <button type="submit" class="btn btn-primary" onclick="doRegister()"><i class="fa-solid fa-user-plus"></i> 注 册</button>
+      </form>
+    </div>
+    <div class="auth-footer">默认管理员账号：admin / admin123</div>
+  </div>
+</div>
+
+<!-- ════════════ SIDEBAR ════════════ -->
+<aside class="sidebar">
+  <div class="sidebar-brand">
+    <i class="fa-solid fa-leaf"></i>
+    <span>碳汇工作平台</span>
+  </div>
+  <nav class="sidebar-nav" id="sidebarNav">
+    <a href="#dashboard" class="active" data-section="dashboard">
+      <i class="fa-solid fa-chart-pie"></i> <span>碳数据看板</span>
+    </a>
+    <a href="#market" data-section="market">
+      <i class="fa-solid fa-chart-line"></i> <span>碳市场行情</span>
+    </a>
+    <a href="#positions" data-section="positions">
+      <i class="fa-solid fa-wallet"></i> <span>碳资产持仓</span>
+    </a>
+    <a href="#ledger" data-section="ledger">
+      <i class="fa-solid fa-file-invoice-dollar"></i> <span>碳交易台账</span>
+    </a>
+    <a href="#customers" data-section="customers">
+      <i class="fa-solid fa-users"></i> <span>客户信息管理</span>
+    </a>
+    <a href="#roi" data-section="roi">
+      <i class="fa-solid fa-coins"></i> <span>项目收益测算</span>
+    </a>
+    <a href="#methodology" data-section="methodology">
+      <i class="fa-solid fa-book"></i> <span>方法学库</span>
+    </a>
+    <a href="#bidding" data-section="bidding">
+      <i class="fa-solid fa-file-signature"></i> <span>项目招投标</span>
+    </a>
+    <a href="#admin" data-section="admin" class="admin-only">
+      <i class="fa-solid fa-shield-halved"></i> <span>用户管理</span>
+    </a>
+  </nav>
+  <div class="sidebar-footer">© 2026 碳汇开发平台 v1.0</div>
+</aside>
+
+<!-- ════════════ MAIN ════════════ -->
+<div class="main">
+  <div class="topbar">
+    <div class="topbar-title" id="topbarTitle">📊 碳数据看板</div>
+    <div class="topbar-right">
+      <div class="topbar-default-info" id="topbarDefaultInfo">
+        <span><i class="fa-regular fa-calendar"></i> <span id="liveDate"></span></span>
+        <span><i class="fa-regular fa-bell"></i> 预警 <span class="badge" id="alertCount">3</span></span>
+      </div>
+      <div class="topbar-user" id="topbarUser">
+        <i class="fa-solid fa-circle-user user-icon"></i> <span class="user-name" id="displayUserName"></span>
+        <button class="btn btn-outline btn-sm btn-logout" onclick="doLogout()"><i class="fa-solid fa-right-from-bracket"></i> 退出</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+
+    <!-- ═══ 1. 数据看板 ═══ -->
+    <section class="section active" id="section-dashboard">
+      <div class="grid-4" style="margin-bottom:16px">
+        <div class="kpi">
+          <div class="kpi-label">全国碳配额收盘价</div>
+          <div class="kpi-value">¥89.50</div>
+          <div class="kpi-sub">较上日 +1.2% ▲</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CEA 成交量 (吨)</div>
+          <div class="kpi-value">125,680</div>
+          <div class="kpi-sub">今日累计</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CCER 收盘价</div>
+          <div class="kpi-value">¥78.50</div>
+          <div class="kpi-sub">较上日 +3.1% ▲</div>
+        </div>
+        <div class="kpi">
+          <div class="kpi-label">CCER 成交量 (吨)</div>
+          <div class="kpi-value">96,500</div>
+          <div class="kpi-sub">今日累计</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#2d8a4e"></i> CEA 碳配额价格走势 (近30日)</div>
+          <div style="height:240px"><canvas id="chartCEAPrice"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#ff8f00"></i> CCER 减排量价格走势 (近30日)</div>
+          <div style="height:240px"><canvas id="chartCCERPrice"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 今日新闻摘要 -->
+      <div class="card">
+        <div class="card-header"><i class="fa-solid fa-newspaper"></i> 碳市场最新动态</div>
+        <div id="newsContainer"></div>
+      </div>
+    </section><!-- ═══ 2. 碳市场行情 ═══ -->
+    <section class="section" id="section-market">
+      <div class="tabs" id="marketTabs">
+        <button class="tab-btn active" data-tab="domestic">🇨🇳 国内碳市场</button>
+        <button class="tab-btn" data-tab="international">🌍 国际碳市场</button>
+      </div>
+      <div class="tab-pane active" id="tab-domestic">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#2d8a4e"></i> CEA 碳配额价格走势 (近12月)</div>
+            <div style="height:280px"><canvas id="chartCEA"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#ff8f00"></i> CCER 减排量价格走势 (近12月)</div>
+            <div style="height:280px"><canvas id="chartCCERMarket"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-city"></i> 试点碳市场行情</div>
+          <table>
+            <thead><tr><th>试点市场</th><th>最新价 (元/吨)</th><th>涨跌</th><th>成交量</th></tr></thead>
+            <tbody id="pilotMarketBody"></tbody>
+          </table>
+        </div>
+      </div>
+      <div class="tab-pane" id="tab-international">
+        <div class="tabs" id="intlTabs" style="margin-bottom:14px">
+          <button class="tab-btn active" data-intl="compliance">💼 强制性碳市场</button>
+          <button class="tab-btn" data-intl="voluntary">🌿 自愿碳市场</button>
+        </div>
+        <!-- ═══ 强制性碳市场 ═══ -->
+        <div class="intl-pane active" id="intl-compliance">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-globe"></i> EU ETS 碳配额价格 (近12月) — 全球最大的碳交易体系</div>
+            <div style="height:280px"><canvas id="chartEUETS"></canvas></div>
+          </div>
+          <div class="grid-3" style="margin-bottom:8px">
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇬🇧 UK ETS (近12月)</div>
+              <div style="height:190px"><canvas id="chartUKETS"></canvas></div>
+            </div>
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇰🇷 K-ETS (近12月)</div>
+              <div style="height:190px"><canvas id="chartKETS"></canvas></div>
+            </div>
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇺🇸 California WCI (季度)</div>
+              <div style="height:190px"><canvas id="chartCCA"></canvas></div>
+            </div>
+          </div>
+          <div class="grid-3" style="margin-bottom:16px">
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇺🇸 RGGI (季度)</div>
+              <div style="height:190px"><canvas id="chartRGGI"></canvas></div>
+            </div>
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇳🇿 NZ ETS (季度)</div>
+              <div style="height:190px"><canvas id="chartNZU"></canvas></div>
+            </div>
+            <div class="card" style="padding:12px 14px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:6px;padding-bottom:6px">🇪🇺 EUA 详细行情</div>
+              <table><tbody id="euaDetailBody"></tbody></table>
+            </div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-table"></i> 全球强制碳市场综合对比</div>
+            <div style="overflow-x:auto">
+              <table style="min-width:900px">
+                <thead><tr><th>碳市场</th><th>最新价</th><th>覆盖行业</th><th>参与经济体</th><th>当前阶段</th><th>数据来源</th></tr></thead>
+                <tbody id="globalEtsCompareBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+        <!-- ═══ 自愿碳市场 ═══ -->
+        <div class="intl-pane" id="intl-voluntary">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-seedling"></i> VCM 自愿碳市场基准价格走势 (近8季度)</div>
+            <div style="height:280px"><canvas id="chartVCM"></canvas></div>
+          </div>
+          <div class="grid-2">
+            <div class="card">
+              <div class="card-header">🏷️ 各标准/类型碳信用行情</div>
+              <div style="overflow-x:auto">
+                <table>
+                  <thead><tr><th>碳信用标准/类型</th><th>价格区间 (USD/t)</th><th>类别</th><th>趋势</th></tr></thead>
+                  <tbody id="vcmDetailedBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">📊 VCM 实时报价 (期货/现货)</div>
+              <table><tbody id="vcmMarketBody"></tbody></table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<!-- ═══ 碳资产持仓 ═══ -->
+    <section class="section" id="section-positions">
+      <div class="tabs" id="positionTabs">
+        <button class="tab-btn active" data-tab="dashboard">🏠 持仓概览</button>
+        <button class="tab-btn" data-tab="details">📋 持仓明细</button>
+        <button class="tab-btn" data-tab="structure">📊 结构分析</button>
+        <button class="tab-btn" data-tab="log">📝 交易日志</button>
+      </div>
+
+      <!-- 概览 -->
+      <div class="tab-pane active" id="tab-dashboard">
+        <div class="grid-4" style="margin-bottom:16px">
+          <div class="kpi"><div class="kpi-label">持仓总市值</div><div class="kpi-value" id="posTotalValue">--</div><div class="kpi-sub">基于实时市价</div></div>
+          <div class="kpi" id="posPnLKpi"><div class="kpi-label">浮动盈亏</div><div class="kpi-value" id="posPnL">--</div><div class="kpi-sub" id="posPnLSub"></div></div>
+          <div class="kpi"><div class="kpi-label">CEA 持仓量</div><div class="kpi-value" id="posCEAQty">--</div><div class="kpi-sub">吨</div></div>
+          <div class="kpi"><div class="kpi-label">CCER 持仓量</div><div class="kpi-value" id="posCCERQty">--</div><div class="kpi-sub">吨</div></div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#2d8a4e"></i> 持仓市值走势 (近7日)</div>
+            <div style="height:240px"><canvas id="chartPosValue"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-pie" style="color:#1565c0"></i> 品种分布</div>
+            <div style="height:240px"><canvas id="chartPosPie"></canvas></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-clock-rotate-left"></i> 最近交易记录</div>
+          <table><thead><tr><th>日期</th><th>类型</th><th>品种</th><th>数量(吨)</th><th>金额(元)</th><th>备注</th></tr></thead>
+          <tbody id="recentTxnBody"></tbody></table>
+        </div>
+      </div>
+
+      <!-- 明细 -->
+      <div class="tab-pane" id="tab-details">
+        <div class="filter-bar">
+          <select id="posTypeFilter"><option value="">全部品种</option><option>CEA</option><option>CCER</option><option>试点配额</option></select>
+          <select id="posStatusFilter"><option value="">全部状态</option><option>持有中</option><option>已卖出</option><option>已注销</option></select>
+          <button class="btn btn-primary" onclick="openPositionModal()"><i class="fa-solid fa-plus"></i> 新增持仓</button>
+        </div>
+        <div class="card">
+          <table id="positionTable">
+            <thead><tr><th>品种</th><th>项目来源</th><th>履约年度</th><th>数量(吨)</th><th>成本均价</th><th>市价</th><th>市值(元)</th><th>浮动盈亏</th><th>盈亏%</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 结构分析 -->
+      <div class="tab-pane" id="tab-structure">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-pie" style="color:#2d8a4e"></i> 品种分布</div>
+            <div style="height:280px"><canvas id="chartStructPie"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-pie" style="color:#1565c0"></i> 方法学分布</div>
+            <div style="height:280px"><canvas id="chartMethodPie"></canvas></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-chart-bar" style="color:#ef6c00"></i> 履约年度/批次分布</div>
+          <div style="height:260px"><canvas id="chartVintageBar"></canvas></div>
+        </div>
+      </div>
+
+      <!-- 交易日志 -->
+      <div class="tab-pane" id="tab-log">
+        <div class="filter-bar">
+          <select id="txnTypeFilter"><option value="">全部品种</option><option>CEA</option><option>CCER</option><option>试点配额</option></select>
+          <select id="txnOpFilter"><option value="">全部类型</option><option>买入</option><option>卖出</option><option>签发</option><option>注销</option></select>
+          <input type="date" id="txnDateFrom" style="width:140px" title="开始日期">
+          <span>至</span>
+          <input type="date" id="txnDateTo" style="width:140px" title="结束日期">
+        </div>
+        <div class="card">
+          <table id="transactionTable">
+            <thead><tr><th>日期</th><th>类型</th><th>品种</th><th>数量(吨)</th><th>单价(元)</th><th>金额(元)</th><th>对手方</th><th>备注</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+<!-- ═══ 交易台账与结算 ═══ -->
+    <section class="section" id="section-ledger">
+      <div class="tabs" id="ledgerTabs">
+        <button class="tab-btn active" data-tab="entries">📋 交易台账</button>
+        <button class="tab-btn" data-tab="settlement">💰 结算管理</button>
+        <button class="tab-btn" data-tab="stats">📊 收支统计</button>
+      </div>
+
+      <!-- 交易台账 -->
+      <div class="tab-pane active" id="tab-entries">
+        <div class="filter-bar">
+          <select id="ledgerTypeFilter"><option value="">全部品种</option><option>CEA</option><option>CCER</option><option>试点配额</option></select>
+          <select id="ledgerOpFilter"><option value="">全部类型</option><option>买入</option><option>卖出</option><option>签发</option><option>注销</option></select>
+          <select id="ledgerStatusFilter"><option value="">全部状态</option><option>待结算</option><option>已结算</option></select>
+          <input type="text" id="ledgerSearch" placeholder="🔍 编号/对手方..." style="width:160px">
+          <button class="btn btn-primary" onclick="openLedgerEntryModal()"><i class="fa-solid fa-plus"></i> 新增记录</button>
+        </div>
+        <div class="card">
+          <table id="ledgerTable">
+            <thead><tr><th>交易编号</th><th>日期</th><th>类型</th><th>品种</th><th>数量(吨)</th><th>单价</th><th>成交金额</th><th>手续费</th><th>净额</th><th>对手方</th><th>结算状态</th><th>操作</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- 结算管理 -->
+      <div class="tab-pane" id="tab-settlement">
+        <div class="grid-3" style="margin-bottom:16px">
+          <div class="kpi"><div class="kpi-label">待结算金额</div><div class="kpi-value" id="settlePending">--</div><div class="kpi-sub" id="settlePendingCount"></div></div>
+          <div class="kpi"><div class="kpi-label">已结算金额</div><div class="kpi-value" id="settleDone">--</div><div class="kpi-sub" id="settleDoneCount"></div></div>
+          <div class="kpi"><div class="kpi-label">结算率</div><div class="kpi-value" id="settleRate">--</div><div class="kpi-sub">本月</div></div>
+        </div>
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-pie" style="color:#0d9488"></i> 结算状态分布</div>
+            <div style="height:240px"><canvas id="chartSettlePie"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-clock"></i> 待结算清单</div>
+            <table><thead><tr><th>交易编号</th><th>对手方</th><th>金额</th><th>日期</th><th>操作</th></tr></thead>
+            <tbody id="pendingSettleBody"></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- 收支统计 -->
+      <div class="tab-pane" id="tab-stats">
+        <div class="grid-2">
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-line" style="color:#0d9488"></i> 月度收支趋势</div>
+            <div style="height:280px"><canvas id="chartMonthlyFlow"></canvas></div>
+          </div>
+          <div class="card">
+            <div class="card-header"><i class="fa-solid fa-chart-pie" style="color:#f59e0b"></i> 对手方交易占比</div>
+            <div style="height:280px"><canvas id="chartCounterparty"></canvas></div>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:8px">
+          <div class="kpi"><div class="kpi-label">累计买入</div><div class="kpi-value" id="statBuy">--</div><div class="kpi-sub">吨</div></div>
+          <div class="kpi"><div class="kpi-label">累计卖出</div><div class="kpi-value" id="statSell">--</div><div class="kpi-sub">吨</div></div>
+          <div class="kpi"><div class="kpi-label">交易净额</div><div class="kpi-value" id="statNet">--</div><div class="kpi-sub">元</div></div>
+        </div>
+      </div>
+    </section>
+<!-- ═══ 4. 客户信息管理 ═══ -->
+    <section class="section" id="section-customers">
+      <div class="filter-bar">
+        <input type="text" id="custSearch" placeholder="🔍 搜索客户名称..." style="width:220px">
+        <select id="custTypeFilter">
+          <option value="">全部类型</option>
+          <option>控排企业</option><option>碳资产管理机构</option>
+          <option>项目业主</option><option>金融机构</option>
+        </select>
+        <button class="btn btn-primary" onclick="openCustomerModal()"><i class="fa-solid fa-plus"></i> 新增客户</button>
+      </div>
+      <div class="card">
+        <table id="customerTable">
+          <thead>
+            <tr>
+              <th>客户名称</th><th>类型</th><th>联系人</th><th>电话</th>
+              <th>碳配额持有量</th><th>注册日期</th><th>操作</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+<!-- ═══ 项目收益测算 ═══ -->
+    <section class="section" id="section-roi">
+      <div class="grid-2-1">
+        <!-- Left: Input Form -->
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-sliders"></i> 项目参数</div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>项目类型</label>
+            <select id="roiProjType" onchange="onRoiTypeChange()">
+              <optgroup label="🌲 林业碳汇">
+                <option value="CCER-14-001-V01">造林碳汇</option>
+                <option value="CCER-14-002-V01">红树林营造</option>
+                <option value="CCER-14-003-V01">滨海盐沼植被修复</option>
+                <option value="CCER-14-004-V01">海草床植被修复</option>
+              </optgroup>
+              <optgroup label="⚡ 可再生能源">
+                <option value="CCER-01-001-V01">并网光热发电</option>
+                <option value="CCER-01-002-V01">并网海上风力发电</option>
+                <option value="CCER-01-004-V01">可再生能源电解水制氢</option>
+              </optgroup>
+              <optgroup label="🔥 甲烷回收">
+                <option value="CCER-10-001-V01">煤矿低浓度瓦斯利用</option>
+                <option value="CCER-10-002-V01">海上油田伴生气回收利用</option>
+                <option value="CCER-10-003-V01">陆上气田试气放喷气回收</option>
+                <option value="CCER-10-004-V01">陆上油田低气量伴生气回收</option>
+                <option value="CCER-15-001-V01">规模化猪场粪污沼气回收</option>
+                <option value="CCER-15-002-V01">农业废弃物集中处理</option>
+              </optgroup>
+              <optgroup label="⚙️ 工业节能">
+                <option value="CCER-07-001-V01">公路隧道照明系统节能</option>
+                <option value="CCER-11-001-V01">电气设备六氟化硫回收净化</option>
+              </optgroup>
+            </select>
+          </div>
+          <div class="form-group" id="roiScaleGroup" style="margin-bottom:10px">
+            <label id="roiScaleLabel">造林面积 (公顷)</label>
+            <input type="number" id="roiScale" value="1000" min="1" onchange="autoCalcRoiER()">
+          </div>
+          <div class="form-group" style="margin-bottom:6px">
+            <span style="font-size:.7rem;color:var(--text-secondary)" id="roiMethodDesc"></span>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>年均减排量 (tCO₂e/年)</label>
+            <input type="number" id="roiAnnualER" value="5200" min="1">
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>计入期 (年)</label>
+            <select id="roiPeriod">
+              <option value="20">20年 (可更新)</option><option value="30" selected>30年 (固定)</option>
+              <option value="10">10年 (固定)</option><option value="21">3×7年 (可更新)</option>
+            </select>
+          </div>
+          <div class="form-group" style="margin-bottom:10px">
+            <label>预期碳价 (元/吨)</label>
+            <input type="number" id="roiPrice" value="78.5" min="1" step="0.01">
+            <span style="font-size:.72rem;color:var(--text-secondary)">当前CCER均价: ¥<span id="roiCurrentPrice">78.50</span></span>
+          </div>
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border)">
+            <strong style="font-size:.85rem">💰 开发成本明细</strong>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">
+              <div class="form-group" style="margin-bottom:4px"><label>PDD编写费 (万元)</label><input type="number" id="roiCostPDD" value="30" min="0"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>审定费 (万元)</label><input type="number" id="roiCostValidation" value="15" min="0"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>注册费 (万元)</label><input type="number" id="roiCostReg" value="5" min="0"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>年监测费 (万元)</label><input type="number" id="roiCostMonitor" value="8" min="0"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>核查费/次 (万元)</label><input type="number" id="roiCostVerify" value="10" min="0"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>核查频率 (年/次)</label><input type="number" id="roiVerifyFreq" value="5" min="1"></div>
+              <div class="form-group" style="margin-bottom:4px"><label>其他费用 (万元)</label><input type="number" id="roiCostOther" value="20" min="0"></div>
+            </div>
+          </div>
+          <button class="btn btn-primary" onclick="calculateROI()" style="width:100%;justify-content:center;margin-top:12px;padding:10px">
+            <i class="fa-solid fa-calculator"></i> 计算收益
+          </button>
+          <div id="roiReport" style="display:none;margin-top:14px;padding:14px;background:#f8faf8;border-radius:8px;border:1px solid var(--border)">
+            <div style="font-weight:700;font-size:.85rem;margin-bottom:8px;color:var(--primary)">
+              <i class="fa-solid fa-file-lines"></i> 项目收益分析报告
+            </div>
+            <div id="roiReportContent" style="font-size:.78rem;line-height:1.7;color:var(--text-secondary)"></div>
+          </div>
+        </div>
+
+        <!-- Right: Results -->
+        <div class="card">
+          <div class="card-header"><i class="fa-solid fa-chart-pie"></i> 测算结果</div>
+          <div id="roiPlaceholder" style="color:var(--text-secondary);text-align:center;padding:40px">
+            <i class="fa-solid fa-arrow-left" style="font-size:2rem;display:block;margin-bottom:12px"></i>
+            请在左侧输入参数后点击「计算收益」
+          </div>
+          <div id="roiResults" style="display:none">
+            <div class="grid-2" style="margin-bottom:10px">
+              <div class="kpi"><div class="kpi-label">年均减排量</div><div class="kpi-value" id="roiAnnual">--</div><div class="kpi-sub">tCO₂e/年</div></div>
+              <div class="kpi"><div class="kpi-label">年均碳收益</div><div class="kpi-value" id="roiRevenue">--</div><div class="kpi-sub">万元/年</div></div>
+              <div class="kpi"><div class="kpi-label">计入期总收益</div><div class="kpi-value" id="roiTotalRevenue">--</div><div class="kpi-sub">万元</div></div>
+              <div class="kpi"><div class="kpi-label">总成本</div><div class="kpi-value" id="roiTotalCost">--</div><div class="kpi-sub">万元</div></div>
+            </div>
+            <div class="grid-3" style="margin-bottom:12px">
+              <div class="kpi"><div class="kpi-label">净利润</div><div class="kpi-value" id="roiNetProfit">--</div><div class="kpi-sub">万元</div></div>
+              <div class="kpi"><div class="kpi-label">IRR</div><div class="kpi-value" id="roiIRR">--</div><div class="kpi-sub">内部收益率</div></div>
+              <div class="kpi"><div class="kpi-label">投资回收期</div><div class="kpi-value" id="roiPayback">--</div><div class="kpi-sub">年</div></div>
+            </div>
+            <div class="card" style="padding:12px;margin-bottom:10px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:8px;padding-bottom:6px">📈 累计净现金流</div>
+              <div style="height:200px"><canvas id="chartRoiCashflow"></canvas></div>
+            </div>
+            <div class="card" style="padding:12px">
+              <div class="card-header" style="font-size:.85rem;margin-bottom:8px;padding-bottom:6px">📉 价格情景分析 (万元)</div>
+              <table style="font-size:.8rem">
+                <thead><tr><th>情景</th><th>碳价 (元)</th><th>总收益</th><th>净利润</th><th>IRR</th><th>回收期</th></tr></thead>
+                <tbody id="roiScenarioBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+<!-- ═══ 6. 方法学库 ═══ -->
+    <section class="section" id="section-methodology">
+      <div class="filter-bar">
+        <input type="text" id="methSearch" placeholder="🔍 搜索方法学..." style="width:260px">
+        <select id="methTypeFilter">
+          <option value="">全部类型</option>
+          <option>林业碳汇</option><option>可再生能源</option>
+          <option>甲烷回收</option><option>工业节能</option>
+        </select>
+      </div>
+      <div class="card">
+        <table class="compare-table" id="methTable">
+          <thead>
+            <tr><th>方法学编号</th><th>方法学名称</th><th>适用条件</th><th>所属领域</th><th>计入期类型</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+<!-- ═══ 5. 项目招投标 ═══ -->
+    <section class="section" id="section-bidding">
+      <div class="filter-bar">
+        <select id="bidTypeFilter">
+          <option value="">全部类型</option>
+          <option>林业碳汇</option><option>碳咨询</option>
+        </select>
+        <select id="bidStatusFilter">
+          <option value="">全部状态</option>
+          <option>招标中</option><option>中标公示</option><option>已截止</option>
+        </select>
+        <select id="bidSourceFilter">
+          <option value="">全部来源</option>
+          <option>碳索未来 TL CARBON</option><option>碳索先机</option><option>政府采购网</option>
+        </select>
+        <span style="font-size:.82rem;color:var(--text-secondary)">共 <strong id="bidCount">55</strong> 条记录</span>
+      </div>
+      <div class="card">
+        <table id="biddingTable" style="table-layout:fixed;width:100%">
+          <colgroup>
+            <col style="width:28%"><col style="width:8%"><col style="width:16%">
+            <col style="width:16%"><col style="width:8%"><col style="width:10%">
+            <col style="width:8%"><col style="width:6%">
+          </colgroup>
+          <thead>
+            <tr><th>项目名称</th><th>类型</th><th>招标方</th><th>中标单位</th><th>金额 (万元)</th><th>公告日期</th><th>原文链接</th><th>详情</th></tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ═══ Admin: User Management ═══ -->
+    <section class="section" id="section-admin">
+      <div class="card">
+        <div class="card-header" style="display:flex;justify-content:space-between;align-items:center">
+          <span><i class="fa-solid fa-shield-halved"></i> 用户管理</span>
+          <button class="btn btn-primary btn-sm" onclick="openUserModal(null)"><i class="fa-solid fa-plus"></i> 新增用户</button>
+        </div>
+        <table>
+          <thead><tr><th>用户名</th><th>角色</th><th>注册时间</th><th>操作</th></tr></thead>
+          <tbody id="userTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+<!-- ════════════ MODAL ════════════ -->
+<div class="modal-overlay" id="customerModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="modalTitle">新增客户</span>
+      <button class="btn btn-sm btn-outline" onclick="closeCustomerModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="custId">
+      <div class="form-group"><label>客户名称 *</label><input type="text" id="custName" required></div>
+      <div class="form-group"><label>客户类型 *</label><select id="custType"><option>控排企业</option><option>碳资产管理机构</option><option>项目业主</option><option>金融机构</option></select></div>
+      <div class="form-group"><label>联系人</label><input type="text" id="custContact"></div>
+      <div class="form-group"><label>电话</label><input type="text" id="custPhone"></div>
+      <div class="form-group"><label>碳配额持有量 (吨)</label><input type="number" id="custHoldings" value="0"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeCustomerModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveCustomer()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Position Modal -->
+<div class="modal-overlay" id="positionModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="positionModalTitle">新增持仓</span>
+      <button class="btn btn-sm btn-outline" onclick="closePositionModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="posId">
+      <div class="form-group"><label>品种 *</label><select id="posAssetType"><option>CEA</option><option>CCER</option><option>试点配额</option></select></div>
+      <div class="form-group"><label>项目来源</label><input type="text" id="posProjectName" placeholder="如：福建永安林业碳汇项目"></div>
+      <div class="form-group"><label>方法学</label><select id="posMethodology"><option value="">-- 请选择 --</option><option>CCER-14-001-V01 造林碳汇</option><option>CCER-14-002-V01 红树林营造</option><option>CCER-01-001-V01 并网光热发电</option><option>CCER-01-002-V01 并网海上风力发电</option><option>CCER-07-001-V01 公路隧道照明系统节能</option><option>CCER-10-001-V01 煤矿低浓度瓦斯利用</option><option>CCER-15-001-V01 规模化猪场粪污沼气回收</option></select></div>
+      <div class="form-group"><label>履约年度 / 批次</label><input type="text" id="posVintage" placeholder="如：2024年度 / 第1批次"></div>
+      <div class="form-group"><label>数量 (吨) *</label><input type="number" id="posQuantity" value="0" min="0" step="1"></div>
+      <div class="form-group"><label>成本均价 (元/吨) *</label><input type="number" id="posCostPrice" value="0" min="0" step="0.01"></div>
+      <div class="form-group"><label>获取日期 *</label><input type="date" id="posAcquisitionDate"></div>
+      <div class="form-group"><label>备注</label><textarea id="posNotes" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closePositionModal()">取消</button>
+      <button class="btn btn-primary" onclick="savePosition()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Transaction Modal -->
+<div class="modal-overlay" id="transactionModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="transactionModalTitle">新增交易</span>
+      <button class="btn btn-sm btn-outline" onclick="closeTransactionModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="txnId"><input type="hidden" id="txnPositionId">
+      <div class="form-group"><label>关联持仓</label><select id="txnPositionSelect" onchange="onTxnPositionChange()"><option value="">-- 请选择 --</option></select></div>
+      <div class="form-group"><label>操作类型 *</label><select id="txnType" onchange="onTxnTypeChange()"><option>买入</option><option>卖出</option><option>签发</option><option>注销</option></select></div>
+      <div class="form-group"><label>数量 (吨) *</label><input type="number" id="txnQuantity" value="0" min="0" step="1" onchange="calcTxnAmount()"></div>
+      <div class="form-group"><label>单价 (元/吨) *</label><input type="number" id="txnPrice" value="0" min="0" step="0.01" onchange="calcTxnAmount()"></div>
+      <div class="form-group"><label>金额 (元)</label><input type="number" id="txnAmount" value="0" readonly style="background:#f8faf8"></div>
+      <div class="form-group"><label>对手方</label><input type="text" id="txnCounterparty" placeholder="如：上海环境能源交易所"></div>
+      <div class="form-group"><label>备注</label><textarea id="txnNotes" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeTransactionModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveTransaction()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- Ledger Entry Modal -->
+<div class="modal-overlay" id="ledgerEntryModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="ledgerModalTitle">新增交易记录</span>
+      <button class="btn btn-sm btn-outline" onclick="closeLedgerEntryModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="ledgerId">
+      <div class="form-group"><label>交易编号 *</label><input type="text" id="ledgerNo" placeholder="如：TXN-2026-0001"></div>
+      <div class="form-group"><label>品种 *</label><select id="ledgerAssetType"><option>CEA</option><option>CCER</option><option>试点配额</option></select></div>
+      <div class="form-group"><label>交易类型 *</label><select id="ledgerType"><option>买入</option><option>卖出</option><option>签发</option><option>注销</option></select></div>
+      <div class="form-group"><label>数量 (吨) *</label><input type="number" id="ledgerQty" value="0" min="0" onchange="calcLedgerAmount()"></div>
+      <div class="form-group"><label>单价 (元/吨) *</label><input type="number" id="ledgerPrice" value="0" min="0" step="0.01" onchange="calcLedgerAmount()"></div>
+      <div class="form-group"><label>成交金额 (元)</label><input type="number" id="ledgerAmount" value="0" readonly style="background:#f8faf8"></div>
+      <div class="form-group"><label>手续费率 (%)</label><input type="number" id="ledgerFeeRate" value="0.3" min="0" max="10" step="0.01" onchange="calcLedgerAmount()"></div>
+      <div class="form-group"><label>手续费 (元)</label><input type="number" id="ledgerFee" value="0" readonly style="background:#f8faf8"></div>
+      <div class="form-group"><label>净额 (元)</label><input type="number" id="ledgerNet" value="0" readonly style="background:#f8faf8"></div>
+      <div class="form-group"><label>对手方 *</label><input type="text" id="ledgerCounterparty" placeholder="如：上海环境能源交易所"></div>
+      <div class="form-group"><label>交易日期 *</label><input type="date" id="ledgerDate"></div>
+      <div class="form-group"><label>结算状态</label><select id="ledgerStatus"><option>待结算</option><option>已结算</option></select></div>
+      <div class="form-group"><label>结算日期</label><input type="date" id="ledgerSettleDate"></div>
+      <div class="form-group"><label>发票号</label><input type="text" id="ledgerInvoice" placeholder="如：INV-2026-0001"></div>
+      <div class="form-group"><label>备注</label><textarea id="ledgerNotes" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeLedgerEntryModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveLedgerEntry()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- User Management Modal -->
+<div class="modal-overlay" id="userModal">
+  <div class="modal">
+    <div class="modal-header">
+      <span id="userModalTitle">新增用户</span>
+      <button class="btn btn-sm btn-outline" onclick="closeUserModal()">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="editUserId">
+      <div class="form-group"><label>用户名 *</label><input type="text" id="userName" required></div>
+      <div class="form-group"><label>密码 <span id="pwdOptional" style="font-size:.72rem;color:#999">*</span></label><input type="password" id="userPassword"></div>
+      <div class="form-group"><label>角色 *</label><select id="userRole"><option>user</option><option>admin</option></select></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-outline" onclick="closeUserModal()">取消</button>
+      <button class="btn btn-primary" onclick="saveUser()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════ MOCK DATA ═══════════════════
+const now = new Date();
+const fmtDate = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+document.getElementById('liveDate').textContent = fmtDate(now);
+
+// ── Customers ──
+let customers = [
+  { id:1, name:'华能国际电力股份有限公司', type:'控排企业', contact:'张伟', phone:'13801001234', holdings:2500000, date:'2024-03-15' },
+  { id:2, name:'中碳资产管理有限公司', type:'碳资产管理机构', contact:'李静', phone:'13901005678', holdings:1800000, date:'2024-05-20' },
+  { id:3, name:'大兴安岭林业集团', type:'项目业主', contact:'王强', phone:'13701009012', holdings:0, date:'2024-07-08' },
+  { id:4, name:'国泰君安证券', type:'金融机构', contact:'赵敏', phone:'13601003456', holdings:3200000, date:'2024-08-12' },
+  { id:5, name:'宝钢股份', type:'控排企业', contact:'陈刚', phone:'13501007890', holdings:5200000, date:'2024-09-01' },
+  { id:6, name:'深圳碳交所服务公司', type:'碳资产管理机构', contact:'黄丽', phone:'13401001230', holdings:900000, date:'2024-10-10' }
+];
+let customerNextId = 7;
+
+// ── Bidding ── (数据来源: 碳索先机 / 碳索未来 TL CARBON / 政府采购网 — 完整汇总)
+const biddingData = [
+  // ═══ 林业碳汇开发 ═══
+  { id:1,  name:'金川县林业碳汇开发服务项目', type:'林业碳汇', bidder:'金川县林业和草原局', winner:'中国南水北调集团生态环保有限公司', budget:498, deadline:'2025-11-27', status:'中标公示', source:'碳索先机', detail:'林业碳汇开发服务，由央企中国南水北调集团生态环保有限公司中标。' },
+  { id:2,  name:'达拉特旗林业碳汇合作开发技术服务项目', type:'林业碳汇', bidder:'达拉特旗林业和草原局', winner:'诚通碳汇经营管理（湖南）有限责任公司', budget:238, deadline:'2026-04-09', status:'中标公示', source:'碳索未来 TL CARBON', detail:'按CCER-14-001-V01方法学梳理2013-2025年造林地，PDD编写至首期碳信用签发，服务期≤24个月。评审得分85.56。' },
+  { id:3,  name:'鄂尔多斯东胜区林业碳汇合作开发技术服务', type:'林业碳汇', bidder:'鄂尔多斯市林草局东胜区分局', winner:'北京中创碳投科技有限公司', budget:205, deadline:'2025-11-26', status:'中标公示', source:'碳索先机', detail:'林业碳汇合作开发技术服务，2025年4月验收。' },
+  { id:4,  name:'余杭区林业增汇试点县建设技术服务项目', type:'林业碳汇', bidder:'杭州市余杭区林业水利局', winner:'浙江林信林业技术服务有限公司', budget:144.3, deadline:'2025-09-10', status:'中标公示', source:'碳索先机', detail:'浙江省林业增汇试点县建设技术服务。' },
+  { id:5,  name:'天津市津南区林业碳汇开发项目', type:'林业碳汇', bidder:'天津市津南区农业农村发展服务中心', winner:'天津排放权交易所有限公司', budget:119.5, deadline:'2026-01-08', status:'中标公示', source:'碳索先机', detail:'对4.3万亩林业工程(2017-2020年)碳汇开发，至减排量全部交易。评审得分96.60，三进一。' },
+  { id:6,  name:'色达县林草湿碳储量与碳汇潜力评估', type:'林业碳汇', bidder:'色达县林业和草原局', winner:'北京柏儒中和生态科技有限公司', budget:119, deadline:'2025-09-09', status:'中标公示', source:'碳索先机', detail:'森林、草原、湿地碳储量现状分析及固碳增汇潜力预估，服务期6个月。' },
+  { id:7,  name:'山东省黄河下游环泰山区域国土绿化碳汇监测', type:'林业碳汇', bidder:'泰安市自然资源和规划局', winner:'泰安市金土地测绘整理有限公司', budget:98, deadline:'2025-09-10', status:'中标公示', source:'碳索先机', detail:'国土绿化示范项目碳汇监测服务。' },
+  { id:8,  name:'清江浦区林业生态产品价值实现省级试点项目', type:'林业碳汇', bidder:'淮安市清江浦区农业农村局', winner:'南京霖和智慧科技+江苏省林业科学研究院（联合体）', budget:79, deadline:'2025-01-04', status:'中标公示', source:'碳索先机', detail:'依CCER-14-001-V01编制碳汇造林作业设计及监测方案，2026年11月底前提交成果。得分90.85。' },
+  { id:9,  name:'色达县CCER造林碳汇项目开发（包2—PDD编制）', type:'林业碳汇', bidder:'色达县林业和草原局', winner:'四川山水绿碳科技有限公司', budget:58.8, deadline:'2025-09-10', status:'中标公示', source:'碳索先机', detail:'编制CCER造林碳汇项目设计文件、基线调查、项目申报登记协助。12个月完成，得分94.80。' },
+  { id:10, name:'色达县CCER造林碳汇项目开发（包1—审定）', type:'林业碳汇', bidder:'色达县林业和草原局', winner:'中国船级社质量认证有限公司', budget:39.4, deadline:'2025-10-10', status:'中标公示', source:'碳索先机', detail:'CCER造林碳汇项目设计文件审定服务，100天内完成。' },
+  { id:11, name:'保德县CCER林业碳汇项目开发合作方采购', type:'林业碳汇', bidder:'保德县林业局', winner:'中碳谦富（北京）科技有限公司（第一候选人，报价30%分成）', budget:0, deadline:'2025-09-15', status:'中标公示', source:'碳索先机', detail:'CCER林业碳汇项目开发合作方采购，报价按分成比例竞争。' },
+  { id:12, name:'义安区林业碳汇资源调查项目', type:'林业碳汇', bidder:'铜陵市义安区林业局', winner:'武汉光谷环保科技股份有限公司', budget:26, deadline:'2025-12-01', status:'中标公示', source:'碳索先机', detail:'林业碳汇资源调查。' },
+  { id:13, name:'重庆璧山区长江上游国土绿化碳汇监测项目', type:'林业碳汇', bidder:'重庆市璧山区林业局', winner:'重庆市中林峰科技发展有限公司', budget:97.5, deadline:'2026-05-14', status:'中标公示', source:'政府采购网', detail:'长江上游三峡库尾流域国土绿化示范项目（璧山片区）碳汇监测。' },
+  { id:14, name:'黑龙江伊春市国土绿化示范项目碳汇成效监测评估', type:'林业碳汇', bidder:'伊春市林业和草原局', winner:'东北林业大学', budget:125.8, deadline:'2025-12-13', status:'中标公示', source:'政府采购网', detail:'国土绿化示范项目碳汇成效监测与评估。' },
+  { id:15, name:'陕西丹凤县"百万亩绿色碳库"碳汇计量监测', type:'林业碳汇', bidder:'丹凤县林业局', winner:'陕西御林轩林业科技有限公司', budget:44.5, deadline:'2026-05-21', status:'中标公示', source:'政府采购网', detail:'"百万亩绿色碳库"试点示范项目碳汇计量监测。' },
+  { id:16, name:'山东省林业碳汇遥感监测技术服务', type:'林业碳汇', bidder:'山东省国土测绘院', winner:'山东建筑大学', budget:15.6, deadline:'2026-04-30', status:'中标公示', source:'政府采购网', detail:'2026年自然资源调查监测——林业碳汇遥感监测。' },
+  { id:17, name:'林业碳汇资源开发经营权实施方案制定服务', type:'林业碳汇', bidder:'株洲市某区自然资源局', winner:'湖南万达项目管理有限公司（第一候选人）', budget:21, deadline:'2025-12-15', status:'中标公示', source:'碳索先机', detail:'林业碳汇资源开发经营权、城乡建设用地增减挂钩指标经营权实施方案制定服务。' },
+  { id:18, name:'榆阳区淤地坝碳汇量监测方案服务项目', type:'林业碳汇', bidder:'榆林市榆阳区水利局', winner:'陕西金顺祥信息科技有限公司（联合体）', budget:91.7, deadline:'2025-12-20', status:'中标公示', source:'碳索先机', detail:'陈家沟小流域淤地坝碳汇量监测方案。' },
+
+  // ═══ 碳核查 / 碳排放 ═══
+  { id:19, name:'四川省2026年重点企业碳排放核查（7个包）', type:'碳咨询', bidder:'四川省生态环境厅', winner:'中国船级社等7家机构（总金额462万）', budget:462, deadline:'2026-03-24', status:'中标公示', source:'碳索未来 TL CARBON', detail:'7个采购包：复查2包+核查5包。覆盖发电、水泥、钢铁、铝冶炼、石化、化工、造纸、民航。单包45-103.8万。' },
+  { id:20, name:'江苏省2025-2027年度碳排放核查（11个分包）', type:'碳咨询', bidder:'江苏省生态环境厅', winner:'中国质量认证中心等11家机构', budget:3500, deadline:'2026-02-05', status:'中标公示', source:'政府采购网', detail:'11个分包，含南京市节能技术服务中心、国建联信、国检集团、中国船级社、宁夏清洁发展机制中心等。' },
+  { id:21, name:'信阳市碳源碳汇普查项目', type:'碳咨询', bidder:'信阳市生态环境局', winner:'（千里马招标网公示）', budget:272.3, deadline:'2024-12-21', status:'中标公示', source:'碳索未来 TL CARBON', detail:'计算能源活动、工业生产、农业、土地利用变化与林业、废弃物处理5大领域碳排放。75日历天。产出《碳源普查报告》《碳汇普查报告》。' },
+  { id:22, name:'张浦镇中德产业园规模以上企业碳核算项目', type:'碳咨询', bidder:'昆山市张浦镇人民政府', winner:'方圆标志认证集团有限公司', budget:188, deadline:'2025-10-01', status:'中标公示', source:'碳索先机', detail:'中德产业园规模以上企业碳核算。' },
+  { id:23, name:'宿州市2025年度应对气候变化项目', type:'碳咨询', bidder:'宿州市生态环境局', winner:'中春环保科技（上海）有限公司', budget:55.8, deadline:'2025-10-15', status:'中标公示', source:'碳索先机', detail:'含温室气体清单编制、碳足迹核算、碳核查等内容。' },
+  { id:24, name:'深圳碳市场2025履约年碳排放核查服务K标段', type:'碳咨询', bidder:'深圳市生态环境局', winner:'中润城汇（北京）检测技术有限公司', budget:45, deadline:'2026-03-25', status:'中标公示', source:'政府采购网', detail:'深圳碳市场2025履约年度碳排放核查服务项目K标段。' },
+  { id:25, name:'"十五五"龙岩市碳排放分析展望报告编制服务', type:'碳咨询', bidder:'龙岩市生态环境局', winner:'厦门大学', budget:78.6, deadline:'2026-01-15', status:'中标公示', source:'碳索先机', detail:'"十五五"时期龙岩市碳排放分析展望报告编制服务。' },
+  { id:26, name:'山西科技学院能源审计及碳核查、碳中和认证项目', type:'碳咨询', bidder:'山西科技学院', winner:'华测认证有限公司', budget:24, deadline:'2025-09-20', status:'中标公示', source:'碳索先机', detail:'能源审计及碳核查、碳中和认证。' },
+
+  // ═══ 碳足迹 ═══
+  { id:27, name:'产品碳足迹核算模型开发（水泥/电解铝/钢铁等9个产品）', type:'碳咨询', bidder:'（行业主管部门）', winner:'上海易碳数字科技有限公司', budget:48.97, deadline:'2025-09-20', status:'中标公示', source:'碳索先机', detail:'开发水泥、电解铝、钢铁等9个重点产品的碳足迹核算模型。' },
+  { id:28, name:'云南能投硅产品碳足迹认证服务项目', type:'碳咨询', bidder:'云南能投绿色新材有限责任公司', winner:'云南省碳资产交易管理有限公司', budget:43, deadline:'2025-10-01', status:'中标公示', source:'碳索先机', detail:'硅产品碳足迹认证服务。' },
+  { id:29, name:'碳普惠方法学开发及碳足迹评价技术服务', type:'碳咨询', bidder:'（某地方政府）', winner:'（碳索先机公示）', budget:34.53, deadline:'2025-05-01', status:'中标公示', source:'碳索先机', detail:'碳普惠方法学开发及碳足迹评价技术服务项目。' },
+  { id:30, name:'碳足迹核查项目（二次）', type:'碳咨询', bidder:'（某企业）', winner:'中国科学院青岛生物能源与过程研究所', budget:29.6, deadline:'2025-10-15', status:'中标公示', source:'碳索先机', detail:'碳足迹核查（二次招标）。' },
+  { id:31, name:'亳州市"一产品一足迹"碳足迹核算服务', type:'碳咨询', bidder:'亳州市发展和改革委员会', winner:'北京和碳环境技术有限公司', budget:20, deadline:'2025-09-01', status:'中标公示', source:'碳索先机', detail:'"一产品一足迹"碳足迹核算服务项目。' },
+  { id:32, name:'华能长江环保产品碳足迹核算报告核查与认证', type:'碳咨询', bidder:'华能长江环保科技有限公司', winner:'华测认证有限公司', budget:17.76, deadline:'2025-11-15', status:'中标公示', source:'碳索先机', detail:'产品碳足迹核算报告核查与认证服务。' },
+  { id:33, name:'茶园生态系统碳汇方法学及监测报告编制', type:'林业碳汇', bidder:'福鼎市茶产业发展中心', winner:'福建环融环保股份有限公司', budget:46.5, deadline:'2025-12-01', status:'中标公示', source:'碳索先机', detail:'茶园生态系统碳汇方法学、设计文件及监测报告编制服务。' },
+  { id:34, name:'南山区双碳评估技术服务项目', type:'碳咨询', bidder:'深圳市南山区发展和改革局', winner:'深圳市建筑科学研究院+深圳市计量质量检测研究院（联合体）', budget:297, deadline:'2025-08-01', status:'中标公示', source:'碳索先机', detail:'南山区双碳评估技术服务项目。' },
+
+  // ═══ ESG / 可持续发展 ═══
+  { id:35, name:'邯郸市2025年ESG评价项目', type:'碳咨询', bidder:'邯郸市财政局', winner:'北京中创碳投科技有限公司', budget:67.5, deadline:'2026-01-01', status:'中标公示', source:'碳索先机', detail:'2025年环境、社会和公司治理（ESG）评价项目，服务至2026年6月。' },
+  { id:36, name:'卢氏优质地理产品生境保护与可持续发展案例研发', type:'碳咨询', bidder:'卢氏县农业农村局', winner:'中国科学院地理科学与资源研究所', budget:59.7, deadline:'2025-11-25', status:'中标公示', source:'碳索先机', detail:'生境保护与可持续发展案例研发项目，服务至2026年6月。' },
+  { id:37, name:'内蒙古电力集团2025社会责任报告/ESG报告编制', type:'碳咨询', bidder:'内蒙古电力（集团）有限责任公司', winner:'北京融智企业社会责任研究院', budget:33, deadline:'2026-01-16', status:'中标公示', source:'碳索先机', detail:'2025年度社会责任报告/ESG报告编制服务。' },
+  { id:38, name:'鼓楼国投集团ESG报告、ESG评级和管理提升项目', type:'碳咨询', bidder:'福州市鼓楼区国有资产投资发展集团', winner:'中诚信绿金科技（北京）有限公司', budget:29.5, deadline:'2026-01-16', status:'招标中', source:'碳索先机', detail:'ESG报告、ESG评级和管理提升项目，预算29.5万。' },
+  { id:39, name:'中节能国祯2025-2026年度ESG咨询服务', type:'碳咨询', bidder:'中节能国祯环保科技股份有限公司', winner:'中节能皓信（北京）咨询有限公司', budget:27.5, deadline:'2025-11-27', status:'中标公示', source:'碳索先机', detail:'2025-2026年度ESG咨询服务采购。' },
+  { id:40, name:'华银公司2025-2027年度ESG报告咨询服务', type:'碳咨询', bidder:'华银电力股份有限公司', winner:'深圳市博奕方略企业管理咨询有限公司', budget:19.08, deadline:'2026-01-30', status:'中标公示', source:'碳索先机', detail:'2025-2027年度ESG报告咨询服务。' },
+  { id:41, name:'盐田港股份2025年度可持续发展报告服务', type:'碳咨询', bidder:'深圳市盐田港股份有限公司', winner:'责任云（北京）控股集团有限公司', budget:17.8, deadline:'2026-01-23', status:'中标公示', source:'碳索先机', detail:'2025年度可持续发展报告服务。' },
+  { id:42, name:'广州越秀资本2026年ESG咨询服务', type:'碳咨询', bidder:'广州越秀资本控股集团', winner:'北京商道纵横信息科技有限责任公司', budget:16.5, deadline:'2025-11-28', status:'中标公示', source:'碳索先机', detail:'2026年ESG咨询服务采购。' },
+  { id:43, name:'新疆交通建设集团可持续发展报告编制服务', type:'碳咨询', bidder:'新疆交通建设集团', winner:'上海博涵公共关系管理咨询股份有限公司', budget:15.5, deadline:'2026-01-15', status:'中标公示', source:'碳索先机', detail:'可持续发展报告编制服务。' },
+  { id:44, name:'安琪酵母ESG服务采购项目（2025年ESG报告编制）', type:'碳咨询', bidder:'安琪酵母股份有限公司', winner:'责任云（北京）控股集团有限公司', budget:11.6, deadline:'2026-01-12', status:'中标公示', source:'碳索先机', detail:'2025年度ESG报告编制。' },
+  { id:45, name:'深圳市纺织集团2025年度ESG报告咨询与编制服务', type:'碳咨询', bidder:'深圳市纺织（集团）股份有限公司', winner:'责任云（北京）控股集团有限公司', budget:10.5, deadline:'2026-01-04', status:'中标公示', source:'碳索先机', detail:'2025年度ESG报告咨询与编制服务。' },
+
+  // ═══ 招标中（尚未出结果） ═══
+  { id:46, name:'2025年度全国碳市场碳排放核查及广东碳交易基础工作', type:'碳咨询', bidder:'广东省生态环境厅', winner:'待定', budget:1110, deadline:'2026-03-15', status:'招标中', source:'碳索先机', detail:'2025年度全国碳市场重点排放单位碳排放核查及2026年广东碳交易基础工作，预算1110万元。' },
+  { id:47, name:'重点排放单位碳排放核查项目（山东）', type:'碳咨询', bidder:'山东省生态环境厅', winner:'待定', budget:550, deadline:'2026-03-01', status:'招标中', source:'碳索先机', detail:'山东省重点排放单位碳排放核查，预计2026年3月采购。' },
+  { id:48, name:'温室碳盘查(ESG)服务', type:'碳咨询', bidder:'广州工控资本管理有限公司', winner:'待定', budget:120, deadline:'2026-02-01', status:'招标中', source:'碳索先机', detail:'温室碳盘查(ESG)服务，预算120万。' },
+  { id:49, name:'温室气体排放清单编制（2025年度）', type:'碳咨询', bidder:'宁波市生态环境局', winner:'待定', budget:58.5, deadline:'2026-03-09', status:'招标中', source:'碳索先机', detail:'宁波市2025年度温室气体排放清单编制。' },
+  { id:50, name:'重点领域产品碳足迹碳标签认证及检验检测', type:'碳咨询', bidder:'嘉兴市市场监督管理局', winner:'待定', budget:33.6, deadline:'2026-01-15', status:'招标中', source:'碳索先机', detail:'重点产品、领域碳足迹碳标签认证工作及检验检测、计量。' },
+  { id:51, name:'ESG评价指标体系中环境相关碳排放数据采购', type:'碳咨询', bidder:'上海农商银行', winner:'待定', budget:30, deadline:'2026-01-19', status:'招标中', source:'碳索先机', detail:'ESG评价指标体系中环境相关碳排放数据采购项目。' },
+  { id:52, name:'重点领域产品碳足迹核算服务', type:'碳咨询', bidder:'滁州市发展和改革委员会', winner:'待定', budget:27, deadline:'2026-01-20', status:'招标中', source:'碳索先机', detail:'重点领域产品碳足迹核算服务。' },
+  { id:53, name:'碳汇核算项目', type:'林业碳汇', bidder:'江苏省环境工程技术有限公司', winner:'待定', budget:18, deadline:'2026-02-09', status:'招标中', source:'碳索先机', detail:'碳汇核算项目。' },
+  { id:54, name:'碳排放核算报告编制采购项目', type:'碳咨询', bidder:'山西晋神沙坪煤业有限公司', winner:'待定', budget:10, deadline:'2026-03-30', status:'招标中', source:'碳索先机', detail:'碳排放核算报告编制采购项目。' },
+  { id:55, name:'温室气体核查、碳中和认证服务', type:'碳咨询', bidder:'（某企业）', winner:'待定', budget:15.5, deadline:'2025-12-01', status:'招标中', source:'碳索先机', detail:'温室气体核查、碳中和认证服务。' }
+];
+
+// ── Bidding URLs (原文链接) ──
+const biddingUrls = {
+  1:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485189&idx=3&sn=ec8915aefb9e298ad0ead1436e95771d',
+  2:'http://mp.weixin.qq.com/s?__biz=MzI3NDExODQ4Mg==&mid=2649251630&idx=1&sn=bf00f80139bc0eed73f370e36d8875d1',
+  3:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484976&idx=2&sn=d24e574e662acba93cead925018a8413',
+  4:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247483886&idx=2&sn=2827559f2e7a28846edf807fbf43779d',
+  5:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485635&idx=3&sn=0c5993d741d42caaa035e3e438130b0d',
+  6:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247483995&idx=3&sn=8dd7c0232d86466d1f86aadf5059a331',
+  7:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247483954&idx=4&sn=fec9997d996c0d56c944ff5ddd89aca7',
+  9:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484006&idx=2&sn=03e4f74cc3f0ea2f520620b6167e623c',
+  10:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484348&idx=3&sn=f12e23ed2f4e36e47265b3a8a593286e',
+  11:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484466&idx=4&sn=b7cf5d08dac02e5790e69b1f51f81d8c',
+  12:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485145&idx=3&sn=c6e6aa046bba9f40a4b7358d447dd2b3',
+  17:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485505&idx=3&sn=299f26edb7cb0a9fbd9c2c7237ec697a',
+  18:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485491&idx=3&sn=b7b3e2ae7463d27efc9bb45198556f5e',
+  19:'https://www.qianlima.com/bid-585101297.html',
+  21:'http://zj.qianlima.com/zbcontent-474466913.html',
+  22:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484267&idx=2&sn=67adbb753be791cac42d4040ec8b96fd',
+  23:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484275&idx=2&sn=3dd345c3694543503aa49fa9cd8e6bd4',
+  25:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486815&idx=2&sn=ed1b8eb40e076b1d2ba9d639c1fb94f3',
+  26:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484410&idx=3&sn=c0ad4658303713f343845a5440303fa2',
+  27:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484115&idx=3&sn=48da8cf09cfc8eb9b7f65bcee1d1339b',
+  28:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484480&idx=2&sn=c1ee50498dc1a3636e66801136412292',
+  29:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247483875&idx=3&sn=15df5ac578fba63b5923505a51801c98',
+  30:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484593&idx=2&sn=e68e0b614a61c17e361adb05ae5865b5',
+  31:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484319&idx=2&sn=691c7bfb14312bbca45d4e273abfd5de',
+  32:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484859&idx=2&sn=a0ce16c5854e5bdb1ceb9da001780619',
+  33:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485445&idx=3&sn=e9c4cd6262fc8b8cabefa64954acc206',
+  34:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247483926&idx=2&sn=c294a3c3475b858fbc138825e492906f',
+  35:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485560&idx=2&sn=f601d72a48f374df46497183c8981209',
+  36:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484959&idx=3&sn=50103af3a9d5396381cbd3918e0af60b',
+  37:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485779&idx=3&sn=553cf870ae6c2a3dc28a56d6090ba6d3',
+  38:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485779&idx=4&sn=0b811a28f6c34ab87da574e40bb02c2f',
+  39:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484990&idx=2&sn=c5c1162ede7f1168a772cec39dc9003f',
+  40:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486016&idx=3&sn=add05b5c1e684d131bc3840474c88e5c',
+  41:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485947&idx=2&sn=983fb850f86a9e7086958467329925b3',
+  42:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485004&idx=3&sn=07a12d85026f0864a599e6e1bdf52e28',
+  43:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485710&idx=2&sn=c41d496c58a3655b2e08571d042fe1fa',
+  44:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485678&idx=3&sn=dc2e6a23bc6fc61bf5440ff7056cd0fc',
+  45:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485560&idx=3&sn=71d4a4f5081d6c7335849c0f340965ea',
+  46:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486802&idx=2&sn=4c39c88722277bb9affa61037ae15e5b',
+  47:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486065&idx=3&sn=003699200ba7f9e25f7ef0a54e456d67',
+  48:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485978&idx=2&sn=58948da5367412a21321beafd06dd5ca',
+  49:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486284&idx=2&sn=5d069f9f3e20977a64475128711cdd49',
+  50:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484555&idx=3&sn=c507aaeb20677cecb5071bb054827ebf',
+  51:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247485649&idx=2&sn=7f9ee9a522fda67ad7d501c35065aacc',
+  52:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486159&idx=2&sn=bc86e7461a245ae9ff7145c143f31f5c',
+  53:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486048&idx=2&sn=39e3aaf33f5cba8b802c3f0d2259f4b4',
+  54:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247486645&idx=3&sn=4ee3c8d8d456b3347b7bb324f08e3c2d',
+  55:'http://mp.weixin.qq.com/s?__biz=MzYyNDAwMTU0NQ==&mid=2247484830&idx=3&sn=5c60041a5135c8501b027740c79f230d'
+};
+
+// ── Methodology ──
+const methodologyData = [
+  { code:'CCER-14-001-V01', name:'造林碳汇', condition:'适用于以增加碳汇为目的的人工造林项目；土地在造林前为无林地至少20年；造林面积不小于1公顷', field:'林业碳汇', period:'固定30年' },
+  { code:'CCER-14-002-V01', name:'红树林营造', condition:'适用于在潮间带、河口等适宜区域营造红树林的碳汇项目；造林面积不小于0.1公顷', field:'林业碳汇', period:'固定30年' },
+  { code:'CCER-14-003-V01', name:'滨海盐沼植被修复', condition:'适用于在滨海盐沼区域进行植被修复的碳汇项目；修复面积不小于1公顷', field:'林业碳汇', period:'可更新 (3×10年)' },
+  { code:'CCER-14-004-V01', name:'海草床植被修复', condition:'适用于在近海区域进行海草床修复的碳汇项目；修复面积不小于0.5公顷', field:'林业碳汇', period:'可更新 (3×10年)' },
+  { code:'CCER-01-001-V01', name:'并网光热发电', condition:'适用于新建或扩建的并网光热发电项目；项目活动替代由化石燃料或电网提供的电力', field:'可再生能源', period:'可更新 (3×7年)' },
+  { code:'CCER-01-002-V01', name:'并网海上风力发电', condition:'适用于新建的海上风力发电并网项目；项目活动替代由化石燃料或电网提供的电力', field:'可再生能源', period:'可更新 (3×7年)' },
+  { code:'CCER-01-004-V01', name:'可再生能源电解水制氢', condition:'适用于利用可再生能源电力进行电解水制氢的项目；制氢过程零碳排放', field:'可再生能源', period:'可更新 (3×7年)' },
+  { code:'CCER-07-001-V01', name:'公路隧道照明系统节能', condition:'适用于公路隧道照明系统节能改造项目；基准线能耗可明确计量', field:'工业节能', period:'固定10年' },
+  { code:'CCER-10-001-V01', name:'煤矿低浓度瓦斯利用', condition:'适用于煤矿开采过程中低浓度瓦斯(甲烷含量低于30%)的回收利用项目', field:'甲烷回收', period:'可更新 (3×7年)' },
+  { code:'CCER-10-002-V01', name:'海上油田伴生气回收利用', condition:'适用于海上油田开采过程中伴生气(主要为甲烷)的回收和利用项目', field:'甲烷回收', period:'可更新 (3×7年)' },
+  { code:'CCER-10-003-V01', name:'陆上气田试气放喷气回收利用', condition:'适用于陆上气田试气过程中放喷天然气的回收利用项目', field:'甲烷回收', period:'固定10年' },
+  { code:'CCER-10-004-V01', name:'陆上油田低气量伴生气回收利用', condition:'适用于陆上油田伴生气产量较低的油田伴生气回收利用项目', field:'甲烷回收', period:'固定10年' },
+  { code:'CCER-11-001-V01', name:'电气设备六氟化硫回收和净化', condition:'适用于电力系统电气设备中SF₆气体的回收、净化和再利用项目', field:'工业节能', period:'固定10年' },
+  { code:'CCER-15-001-V01', name:'规模化猪场粪污沼气回收利用工程', condition:'适用于规模化养猪场(年出栏≥5000头)的粪污收集、处理和沼气回收利用', field:'甲烷回收', period:'可更新 (3×7年)' },
+  { code:'CCER-15-002-V01', name:'农业废弃物集中处理工程', condition:'适用于对农业废弃物(秸秆、畜禽粪便等)进行集中处理和资源化利用的项目', field:'甲烷回收', period:'可更新 (3×7年)' }
+];
+
+
+
+// ═══════════════════ NAVIGATION ═══════════════════
+const titleMap = {
+  dashboard:'📊 碳数据看板', market:'📈 碳市场行情',
+  positions:'💼 碳资产持仓', ledger:'🧾 碳交易台账',
+  customers:'👥 客户信息管理', roi:'💰 项目收益测算', methodology:'📚 方法学库', bidding:'📋 项目招投标',
+  admin:'🛡️ 用户管理'
+};
+document.querySelectorAll('#sidebarNav a').forEach(a => {
+  a.addEventListener('click', e => {
+    e.preventDefault();
+    document.querySelectorAll('#sidebarNav a').forEach(x => x.classList.remove('active'));
+    a.classList.add('active');
+    const sec = a.dataset.section;
+    document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+    document.getElementById('section-'+sec).classList.add('active');
+    document.getElementById('topbarTitle').textContent = titleMap[sec];
+    // refresh charts when switching to sections with charts
+    if (sec === 'dashboard') { setTimeout(renderDashboardCharts, 100); }
+    if (sec === 'market') { setTimeout(renderMarketCharts, 100); setTimeout(renderIntlCharts, 150); }
+    if (sec === 'positions') { setTimeout(renderPositionCharts, 100); }
+    if (sec === 'ledger') { setTimeout(renderLedgerCharts, 100); }
+    if (sec === 'admin') { renderUserTable(); }
+  });
+});
+
+// ═══════════════════ MARKET TABS ═══════════════════
+document.querySelectorAll('#marketTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#marketTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('#section-market .tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-'+tab).classList.add('active');
+    setTimeout(renderMarketCharts, 100);
+    if (tab === 'international') setTimeout(renderIntlCharts, 150);
+  });
+});
+
+// ═══════════════════ INTL SUB-TABS ═══════════════════
+document.querySelectorAll('#intlTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#intlTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const pane = btn.dataset.intl;
+    document.querySelectorAll('#tab-international .intl-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('intl-'+pane).classList.add('active');
+    setTimeout(renderIntlCharts, 100);
+  });
+});
+
+// ═══════════════════ CALCULATOR TYPE SWITCH ═══════════════════
+
+// ═══════════════════ CHARTS ═══════════════════
+let ceaChart, ccerMarketChart, euetsChart;
+let uketsChart, ketsChart, ccaChart, rggiChart, nzuChart, vcmChart;
+let posValueChart, posPieChart, posStructPieChart, posMethodPieChart, posVintageBarChart;
+let ledgerSettlePieChart, ledgerMonthlyChart, ledgerCpartyChart;
+let roiCashflowChart;
+
+function destroyChart(chart) {
+  if (chart) { chart.destroy(); return null; }
+  return chart;
+}
+
+let ceaPriceChart, ccerPriceChart;
+function renderDashboardCharts() {
+  ceaPriceChart = destroyChart(ceaPriceChart);
+  ccerPriceChart = destroyChart(ccerPriceChart);
+  // Use real CEA_DAILY data from market_data.js
+  const ceaLabels = CEA_DAILY.map(d => d.date.slice(5));
+  const ceaData = CEA_DAILY.map(d => d.price);
+  const ccerLabels = CCER_DAILY.map(d => d.date.slice(5));
+  const ccerData = CCER_DAILY.map(d => d.price);
+  const ceaMin = Math.floor(Math.min(...ceaData)) - 2;
+  const ceaMax = Math.ceil(Math.max(...ceaData)) + 2;
+  const ccerMin = Math.floor(Math.min(...ccerData)) - 2;
+  const ccerMax = Math.ceil(Math.max(...ccerData)) + 2;
+
+  const ctxCEA = document.getElementById('chartCEAPrice');
+  if (ctxCEA) {
+    ceaPriceChart = new Chart(ctxCEA, {
+      type:'line',
+      data:{labels:ceaLabels, datasets:[{label:'CEA (元/吨)',data:ceaData,borderColor:'#2d8a4e',backgroundColor:'rgba(45,138,78,0.12)',fill:true,tension:.3,pointRadius:1}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:ceaMin,max:ceaMax,ticks:{callback:v=>'¥'+v}}}}
+    });
+  }
+  const ctxCCER = document.getElementById('chartCCERPrice');
+  if (ctxCCER) {
+    ccerPriceChart = new Chart(ctxCCER, {
+      type:'line',
+      data:{labels:ccerLabels, datasets:[{label:'CCER (元/吨)',data:ccerData,borderColor:'#ff8f00',backgroundColor:'rgba(255,143,0,0.12)',fill:true,tension:.3,pointRadius:1}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:ccerMin,max:ccerMax,ticks:{callback:v=>'¥'+v}}}}
+    });
+  }
+}
+
+function renderMarketCharts() {
+  ceaChart = destroyChart(ceaChart);
+  ccerMarketChart = destroyChart(ccerMarketChart);
+  euetsChart = destroyChart(euetsChart);
+  // Use real CEA_MONTHLY data from market_data.js (last 12 months)
+  const recentCEA = CEA_MONTHLY.slice(-12);
+  const recentCCER = CCER_MONTHLY.slice(-12);
+  const recentEUA = EUA_MONTHLY.slice(-12);
+  const months = recentCEA.map(d => d.month);
+  const ceaVals = recentCEA.map(d => d.price);
+  const ccerVals = recentCCER.map(d => d.price);
+  const euaVals = recentEUA.map(d => d.price);
+  const ceaMin2 = Math.floor(Math.min(...ceaVals)) - 5;
+  const ceaMax2 = Math.ceil(Math.max(...ceaVals)) + 5;
+  const ccerMin2 = Math.floor(Math.min(...ccerVals)) - 5;
+  const ccerMax2 = Math.ceil(Math.max(...ccerVals)) + 5;
+  const euaMin = Math.floor(Math.min(...euaVals)) - 5;
+  const euaMax = Math.ceil(Math.max(...euaVals)) + 5;
+
+  const ctxCEA = document.getElementById('chartCEA');
+  if (ctxCEA) {
+    ceaChart = new Chart(ctxCEA, {
+      type:'line', data:{labels:months, datasets:[{label:'CEA (元/吨)',data:ceaVals,borderColor:'#2d8a4e',backgroundColor:'rgba(45,138,78,0.12)',fill:true,tension:.3,pointRadius:3}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:ceaMin2,max:ceaMax2,ticks:{callback:v=>'¥'+v}}}}
+    });
+  }
+  const ctxCCER = document.getElementById('chartCCERMarket');
+  if (ctxCCER) {
+    ccerMarketChart = new Chart(ctxCCER, {
+      type:'line', data:{labels:months, datasets:[{label:'CCER (元/吨)',data:ccerVals,borderColor:'#ff8f00',backgroundColor:'rgba(255,143,0,0.12)',fill:true,tension:.3,pointRadius:3}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:ccerMin2,max:ccerMax2,ticks:{callback:v=>'¥'+v}}}}
+    });
+  }
+  const ctxEUETS = document.getElementById('chartEUETS');
+  if (ctxEUETS) {
+    euetsChart = new Chart(ctxEUETS, {
+      type:'line', data:{labels:months, datasets:[{label:'EUA (€/t)',data:euaVals,borderColor:'#1565c0',backgroundColor:'rgba(21,101,192,0.08)',fill:true,tension:.3}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:euaMin,max:euaMax,ticks:{callback:v=>'€'+v}}}}
+    });
+  }
+}
+
+
+function renderIntlCharts() {
+  // Destroy existing international charts
+  uketsChart = destroyChart(uketsChart);
+  ketsChart = destroyChart(ketsChart);
+  ccaChart = destroyChart(ccaChart);
+  rggiChart = destroyChart(rggiChart);
+  nzuChart = destroyChart(nzuChart);
+  vcmChart = destroyChart(vcmChart);
+
+  // Helper: render a small line chart
+  function createSmallChart(canvasId, labels, data, color, format, minPad, maxPad) {
+    const ctx = document.getElementById(canvasId);
+    if (!ctx) return null;
+    const dMin = Math.floor(Math.min(...data)) - (minPad||2);
+    const dMax = Math.ceil(Math.max(...data)) + (maxPad||2);
+    return new Chart(ctx, {
+      type:'line', data:{labels, datasets:[{data,borderColor:color,backgroundColor:color+'18',fill:true,tension:.3,pointRadius:2}]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},
+        scales:{x:{ticks:{font:{size:9},maxTicksLimit:6}},y:{min:dMin,max:dMax,ticks:{font:{size:9},callback:v=>format+v}}}}
+    });
+  }
+
+  // UK ETS (monthly)
+  const recentUK = UKETS_MONTHLY.slice(-12);
+  uketsChart = createSmallChart('chartUKETS', recentUK.map(d=>d.month.slice(5)), recentUK.map(d=>d.price), '#1a237e', '£', 3, 3);
+
+  // K-ETS (monthly)
+  const recentK = KETS_MONTHLY.slice(-12);
+  ketsChart = createSmallChart('chartKETS', recentK.map(d=>d.month.slice(5)), recentK.map(d=>d.price/1000), '#d32f2f', '₩', 0.5, 1);
+
+  // California WCI (quarterly)
+  const qCCA = CCA_QUARTERLY.map(d=>d.quarter);
+  const dCCA = CCA_QUARTERLY.map(d=>d.price);
+  ccaChart = createSmallChart('chartCCA', qCCA, dCCA, '#1565c0', '$', 2, 2);
+
+  // RGGI (quarterly)
+  const qRGGI = RGGI_QUARTERLY.map(d=>d.quarter);
+  const dRGGI = RGGI_QUARTERLY.map(d=>d.price);
+  rggiChart = createSmallChart('chartRGGI', qRGGI, dRGGI, '#6a1b9a', '$', 3, 3);
+
+  // NZ ETS (quarterly)
+  const qNZU = NZU_QUARTERLY.map(d=>d.quarter);
+  const dNZU = NZU_QUARTERLY.map(d=>d.price);
+  nzuChart = createSmallChart('chartNZU', qNZU, dNZU, '#00838f', 'NZ$', 3, 3);
+
+  // VCM chart (quarterly)
+  const ctxVCM = document.getElementById('chartVCM');
+  if (ctxVCM) {
+    const qVCM = VCM_QUARTERLY.map(d=>d.quarter);
+    const dGEO = VCM_QUARTERLY.map(d=>d.geo);
+    const dNGEO = VCM_QUARTERLY.map(d=>d.ngeo);
+    const dARR = VCM_QUARTERLY.map(d=>d.arr);
+    vcmChart = new Chart(ctxVCM, {
+      type:'line', data:{labels:qVCM, datasets:[
+        {label:'CBL GEO 基准',data:dGEO,borderColor:'#78909c',backgroundColor:'transparent',tension:.3,pointRadius:3},
+        {label:'CBL N-GEO 自然类',data:dNGEO,borderColor:'#43a047',backgroundColor:'transparent',tension:.3,pointRadius:3},
+        {label:'ARR 造林再造林',data:dARR,borderColor:'#2e7d32',backgroundColor:'rgba(46,125,50,0.08)',fill:true,tension:.3,pointRadius:3}
+      ]},
+      options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'top',labels:{font:{size:11},usePointStyle:true,padding:16}}},
+        scales:{y:{ticks:{callback:v=>'$'+v}}}}
+    });
+  }
+}
+
+// ═══════════════════ INTL TABLE RENDERERS ═══════════════════
+function renderGlobalEtsCompare() {
+  const tbody = document.getElementById('globalEtsCompareBody');
+  if (!tbody) return;
+  tbody.innerHTML = GLOBAL_ETS_COMPARISON.map(m => {
+    let priceStr;
+    if (m.currency === 'KRW') priceStr = '₩' + (m.price/1000).toFixed(1) + 'K';
+    else if (m.currency === 'NZD') priceStr = 'NZ$' + m.price.toFixed(2);
+    else priceStr = m.currency + ' ' + m.price.toFixed(2);
+    return `<tr>
+      <td><strong>${m.market}</strong></td>
+      <td style="font-weight:600">${priceStr}</td>
+      <td style="font-size:.78rem">${m.coverage}</td>
+      <td style="font-size:.78rem">${m.participants}</td>
+      <td style="font-size:.75rem">${m.status}</td>
+      <td style="font-size:.72rem;color:var(--text-secondary)">${m.source||'-'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderVCMDetailed() {
+  const tbody = document.getElementById('vcmDetailedBody');
+  if (!tbody) return;
+  tbody.innerHTML = VCM_DETAILED.map(v => {
+    let trendClass = 'tag-green';
+    if (v.trend.includes('↓')) trendClass = 'tag-red';
+    else if (v.trend === '平稳') trendClass = 'tag-blue';
+    else if (v.trend.includes('高')) trendClass = 'tag-orange';
+    return `<tr>
+      <td><strong>${v.standard}</strong></td>
+      <td>$${v.price}</td>
+      <td><span class="tag tag-blue">${v.category}</span></td>
+      <td><span class="tag ${trendClass}">${v.trend}</span></td>
+    </tr>`;
+  }).join('');
+}
+
+// ═══════════════════ TABLES RENDER ═══════════════════
+function renderCustomerTable(data) {
+  const tbody = document.querySelector('#customerTable tbody');
+  const list = data || customers;
+  tbody.innerHTML = list.map(c => `
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td><span class="tag ${c.type==='控排企业'?'tag-red':c.type==='碳资产管理机构'?'tag-blue':c.type==='项目业主'?'tag-green':'tag-orange'}">${c.type}</span></td>
+      <td>${c.contact}</td><td>${c.phone}</td>
+      <td>${(c.holdings/10000).toFixed(0)} 万吨</td><td>${c.date}</td>
+      <td>
+        <button class="btn btn-sm btn-outline" onclick="editCustomer(${c.id})"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`).join('');
+}
+function renderBiddingTable(data) {
+  const tbody = document.querySelector('#biddingTable tbody');
+  const list = data || biddingData;
+  tbody.innerHTML = list.map(b => {
+    const url = biddingUrls[b.id];
+    const linkCell = url
+      ? `<a href="${url}" target="_blank" rel="noopener" style="color:#1565c0;font-size:.82rem;text-decoration:none;font-weight:500" title="点击查看公众号原文"><i class="fa-solid fa-arrow-up-right-from-square"></i> 原文链接</a>`
+      : `<span style="color:#999;font-size:.78rem">—</span>`;
+    return `
+    <tr>
+      <td><strong>${b.name}</strong></td>
+      <td><span class="tag ${b.type==='林业碳汇'?'tag-green':'tag-blue'}">${b.type}</span></td>
+      <td>${b.bidder}</td>
+      <td>${b.winner||'—'}</td>
+      <td>${b.budget}</td>
+      <td>${b.deadline}</td>
+      <td>${linkCell}</td>
+      <td><button class="btn btn-sm btn-outline" onclick="showBidDetail(${b.id})">详情</button></td>
+    </tr>`;
+  }).join('');
+  document.getElementById('bidCount').textContent = list.length;
+}
+function showBidDetail(id) {
+  const b = biddingData.find(x => x.id === id);
+  if (!b) return;
+  alert(`【${b.name}】\n\n招标方：${b.bidder}\n中标单位：${b.winner||'—'}\n金额：${b.budget}万元\n公告日期：${b.deadline}\n状态：${b.status}\n数据来源：${b.source}\n\n📋 项目详情：\n${b.detail}`);
+}
+function renderMethTable(data) {
+  const tbody = document.querySelector('#methTable tbody');
+  const list = data || methodologyData;
+  tbody.innerHTML = list.map(m => `
+    <tr>
+      <td><code>${m.code}</code></td><td><strong>${m.name}</strong></td>
+      <td style="font-size:.78rem;max-width:280px">${m.condition}</td>
+      <td><span class="tag ${m.field==='林业碳汇'?'tag-green':m.field==='可再生能源'?'tag-blue':m.field==='甲烷回收'?'tag-orange':'tag-red'}">${m.field}</span></td>
+      <td>${m.period}</td>
+    </tr>`).join('');
+}
+
+
+// ═══════════════════ CUSTOMER CRUD ═══════════════════
+function openCustomerModal(id) {
+  document.getElementById('modalTitle').textContent = '新增客户';
+  document.getElementById('custId').value = '';
+  document.getElementById('custName').value = '';
+  document.getElementById('custType').value = '控排企业';
+  document.getElementById('custContact').value = '';
+  document.getElementById('custPhone').value = '';
+  document.getElementById('custHoldings').value = 0;
+  if (id) {
+    const c = customers.find(x => x.id === id);
+    if (c) {
+      document.getElementById('modalTitle').textContent = '编辑客户';
+      document.getElementById('custId').value = c.id;
+      document.getElementById('custName').value = c.name;
+      document.getElementById('custType').value = c.type;
+      document.getElementById('custContact').value = c.contact;
+      document.getElementById('custPhone').value = c.phone;
+      document.getElementById('custHoldings').value = c.holdings;
+    }
+  }
+  document.getElementById('customerModal').classList.add('show');
+}
+function closeCustomerModal() { document.getElementById('customerModal').classList.remove('show'); }
+function saveCustomer() {
+  const id = document.getElementById('custId').value;
+  const obj = {
+    name: document.getElementById('custName').value.trim(),
+    type: document.getElementById('custType').value,
+    contact: document.getElementById('custContact').value.trim(),
+    phone: document.getElementById('custPhone').value.trim(),
+    holdings: parseInt(document.getElementById('custHoldings').value) || 0,
+    date: fmtDate(now)
+  };
+  if (!obj.name) { alert('请填写客户名称'); return; }
+  if (id) {
+    const c = customers.find(x => x.id === parseInt(id));
+    if (c) { Object.assign(c, obj); }
+  } else {
+    obj.id = customerNextId++;
+    customers.push(obj);
+  }
+  closeCustomerModal();
+  renderCustomerTable();
+}
+function editCustomer(id) { openCustomerModal(id); }
+function deleteCustomer(id) {
+  if (confirm('确定要删除该客户吗？')) {
+    customers = customers.filter(c => c.id !== id);
+    renderCustomerTable();
+  }
+}
+
+// ═══════════════════ CALCULATOR ═══════════════════
+
+// ═══════════════════ FILTERS ═══════════════════
+document.getElementById('custSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const type = document.getElementById('custTypeFilter').value;
+  renderCustomerTable(customers.filter(c => {
+    return (c.name.toLowerCase().includes(q) || c.contact.toLowerCase().includes(q)) &&
+           (!type || c.type === type);
+  }));
+});
+document.getElementById('custTypeFilter').addEventListener('change', function() {
+  document.getElementById('custSearch').dispatchEvent(new Event('input'));
+});
+
+function filterBidding() {
+  const t = document.getElementById('bidTypeFilter').value;
+  const s = document.getElementById('bidStatusFilter').value;
+  const src = document.getElementById('bidSourceFilter').value;
+  renderBiddingTable(biddingData.filter(b => (!t||b.type===t) && (!s||b.status===s) && (!src||b.source===src)));
+}
+document.getElementById('bidTypeFilter').addEventListener('change', filterBidding);
+document.getElementById('bidStatusFilter').addEventListener('change', filterBidding);
+document.getElementById('bidSourceFilter').addEventListener('change', filterBidding);
+
+document.getElementById('methSearch').addEventListener('input', function() {
+  const q = this.value.toLowerCase();
+  const type = document.getElementById('methTypeFilter').value;
+  renderMethTable(methodologyData.filter(m => {
+    return (m.name.toLowerCase().includes(q) || m.code.toLowerCase().includes(q)) &&
+           (!type || m.field === type);
+  }));
+});
+document.getElementById('methTypeFilter').addEventListener('change', function() {
+  document.getElementById('methSearch').dispatchEvent(new Event('input'));
+});
+
+
+
+// ═══════════════════ INIT ═══════════════════
+function renderKPIs() {
+  // Update latest prices from real data
+  const latestCEA = CEA_DAILY[CEA_DAILY.length-1];
+  const prevCEA = CEA_DAILY[CEA_DAILY.length-2];
+  const latestCCER = CCER_DAILY[CCER_DAILY.length-1];
+  const prevCCER = CCER_DAILY[CCER_DAILY.length-2];
+  const ceaChange = ((latestCEA.price - prevCEA.price)/prevCEA.price*100).toFixed(1);
+  const ccerChange = ((latestCCER.price - prevCCER.price)/prevCCER.price*100).toFixed(1);
+  document.querySelectorAll('.kpi')[0].querySelector('.kpi-value').textContent = '¥'+latestCEA.price.toFixed(2);
+  document.querySelectorAll('.kpi')[0].querySelector('.kpi-sub').textContent = '较上日 '+(ceaChange>=0?'+':'')+ceaChange+'% '+(ceaChange>=0?'▲':'▼');
+  document.querySelectorAll('.kpi')[2].querySelector('.kpi-value').textContent = '¥'+latestCCER.price.toFixed(2);
+  document.querySelectorAll('.kpi')[2].querySelector('.kpi-sub').textContent = '较上日 '+(ccerChange>=0?'+':'')+ccerChange+'% '+(ccerChange>=0?'▲':'▼');
+}
+
+function renderPilotMarkets() {
+  const tbody = document.getElementById('pilotMarketBody');
+  if (!tbody) return;
+  tbody.innerHTML = PILOT_MARKETS.map(m => {
+    const color = m.direction==='up'?'var(--success)':m.direction==='down'?'var(--danger)':'var(--text-secondary)';
+    return `<tr><td>${m.market}</td><td>${m.price.toFixed(2)}</td><td style="color:${color}">${m.change}</td><td>${m.volume.toLocaleString()}</td></tr>`;
+  }).join('');
+}
+
+function renderEUADetail() {
+  const tbody = document.getElementById('euaDetailBody');
+  if (!tbody) return;
+  tbody.innerHTML = EUA_DETAIL.map(e => {
+    const color = e.direction==='up'?'var(--success)':e.direction==='down'?'var(--danger)':'var(--text-secondary)';
+    return `<tr><td>${e.name}</td><td>€${e.price.toFixed(2)}</td><td style="color:${color}">${e.change}</td></tr>`;
+  }).join('');
+}
+
+function renderVCMMarkets() {
+  const tbody = document.getElementById('vcmMarketBody');
+  if (!tbody) return;
+  tbody.innerHTML = VCM_MARKETS.map(v => {
+    const color = v.direction==='up'?'var(--success)':v.direction==='down'?'var(--danger)':'var(--text-secondary)';
+    return `<tr><td>${v.name}</td><td>$${v.price.toFixed(2)}</td><td style="color:${color}">${v.change}</td></tr>`;
+  }).join('');
+}
+
+function renderNews() {
+  const container = document.getElementById('newsContainer');
+  if (!container) return;
+  container.innerHTML = CARBON_NEWS.slice(0, 6).map(n => {
+    return `<div class="news-item">
+      <div class="news-body">
+        <div class="news-title">${n.title}</div>
+        <div class="news-summary">${n.summary}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div class="news-time">${n.date.slice(5)}</div>
+        <span class="tag tag-p-teal" style="font-size:.68rem;margin-top:4px;display:inline-block">${n.source}</span>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ═══════════════════ POSITIONS MODULE ═══════════════════
+let positions = [];
+let positionNextId = 1;
+let transactions = [];
+let transactionNextId = 1;
+
+// ── Load from localStorage ──
+function loadPositionsFromStorage() {
+  try {
+    const raw = localStorage.getItem('carbon_positions');
+    if (raw) { positions = JSON.parse(raw); if (positions.length) positionNextId = Math.max(...positions.map(p => p.id)) + 1; }
+    const rawTx = localStorage.getItem('carbon_transactions');
+    if (rawTx) { transactions = JSON.parse(rawTx); if (transactions.length) transactionNextId = Math.max(...transactions.map(t => t.id)) + 1; }
+  } catch(e) {}
+  if (!positions.length) seedSampleData();
+}
+
+function savePositionsToStorage() { localStorage.setItem('carbon_positions', JSON.stringify(positions)); }
+function saveTransactionsToStorage() { localStorage.setItem('carbon_transactions', JSON.stringify(transactions)); }
+
+// ── Seed sample data ──
+function seedSampleData() {
+  const today = fmtDate(now);
+  const ago = d => fmtDate(new Date(now - d * 86400000));
+  positions = [
+    { id:1, assetType:'CCER', projectName:'福建永安林业碳汇项目', methodology:'CCER-14-001-V01 造林碳汇', vintage:'2024年度·第1批次', quantity:50000, costPrice:45, acquisitionDate:ago(180), status:'持有中', notes:'已签发，待交易' },
+    { id:2, assetType:'CCER', projectName:'青海海西光伏发电项目', methodology:'CCER-01-001-V01 并网光热发电', vintage:'2024年度·第2批次', quantity:80000, costPrice:38, acquisitionDate:ago(120), status:'持有中', notes:'已签发' },
+    { id:3, assetType:'CEA', projectName:'二级市场买入', methodology:'', vintage:'2024年度', quantity:30000, costPrice:72, acquisitionDate:ago(60), status:'持有中', notes:'上海环境能源交易所购入' },
+    { id:4, assetType:'CEA', projectName:'二级市场买入', methodology:'', vintage:'2024年度', quantity:20000, costPrice:88, acquisitionDate:ago(30), status:'持有中', notes:'湖北碳排放权交易中心购入' },
+    { id:5, assetType:'CCER', projectName:'内蒙古风力发电项目', methodology:'CCER-01-002-V01 并网海上风力发电', vintage:'2023年度·第3批次', quantity:35000, costPrice:40, acquisitionDate:ago(90), status:'持有中', notes:'已签发' },
+    { id:6, assetType:'试点配额', projectName:'北京碳市场配额', methodology:'', vintage:'2024年度', quantity:10000, costPrice:62, acquisitionDate:ago(45), status:'持有中', notes:'北京绿色交易所购入' }
+  ];
+  positionNextId = 7;
+  transactions = [
+    { id:1, date:ago(30), type:'买入', positionId:4, assetType:'CEA', quantity:20000, price:88, amount:1760000, counterparty:'湖北碳排放权交易中心', notes:'二级市场大宗交易' },
+    { id:2, date:ago(60), type:'买入', positionId:3, assetType:'CEA', quantity:30000, price:72, amount:2160000, counterparty:'上海环境能源交易所', notes:'二级市场竞价交易' },
+    { id:3, date:ago(90), type:'签发', positionId:5, assetType:'CCER', quantity:35000, price:0, amount:0, counterparty:'国家气候战略中心', notes:'CCER项目首期签发' },
+    { id:4, date:ago(120), type:'签发', positionId:2, assetType:'CCER', quantity:80000, price:0, amount:0, counterparty:'国家气候战略中心', notes:'CCER项目签发' },
+    { id:5, date:ago(180), type:'签发', positionId:1, assetType:'CCER', quantity:50000, price:0, amount:0, counterparty:'国家气候战略中心', notes:'CCER首批签发' },
+    { id:6, date:ago(45), type:'买入', positionId:6, assetType:'试点配额', quantity:10000, price:62, amount:620000, counterparty:'北京绿色交易所', notes:'试点配额购入' }
+  ];
+  transactionNextId = 7;
+  savePositionsToStorage();
+  saveTransactionsToStorage();
+}
+
+// ── Get latest market price ──
+function getLatestPrice(assetType) {
+  if (assetType === 'CEA') return CEA_DAILY[CEA_DAILY.length - 1].price;
+  if (assetType === 'CCER') return CCER_DAILY[CCER_DAILY.length - 1].price;
+  if (assetType === '试点配额') return 65;
+  return 0;
+}
+
+// ── Render KPIs ──
+function renderPositionKPIs() {
+  const held = positions.filter(p => p.status === '持有中');
+  let totalValue = 0, totalCost = 0, ceaQty = 0, ccerQty = 0;
+  held.forEach(p => {
+    const price = getLatestPrice(p.assetType);
+    totalValue += p.quantity * price;
+    totalCost += p.quantity * p.costPrice;
+    if (p.assetType === 'CEA') ceaQty += p.quantity;
+    if (p.assetType === 'CCER') ccerQty += p.quantity;
+  });
+  const pnl = totalValue - totalCost;
+  const pnlPct = totalCost ? ((pnl / totalCost) * 100).toFixed(1) : '0.0';
+  document.getElementById('posTotalValue').textContent = '¥' + totalValue.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+  document.getElementById('posPnL').textContent = (pnl >= 0 ? '+' : '') + pnl.toLocaleString('zh-CN', { maximumFractionDigits: 0 });
+  document.getElementById('posPnLSub').textContent = '收益率 ' + (pnl >= 0 ? '+' : '') + pnlPct + '%';
+  document.getElementById('posCEAQty').textContent = ceaQty.toLocaleString();
+  document.getElementById('posCCERQty').textContent = ccerQty.toLocaleString();
+  // Color PnL KPI
+  const pnlKpi = document.getElementById('posPnLKpi');
+  pnlKpi.className = 'kpi' + (pnl > 0 ? '' : pnl < 0 ? ' danger' : ' warn');
+}
+
+// ── Render position table ──
+function renderPositionTable(data) {
+  const tbody = document.querySelector('#positionTable tbody');
+  const list = data || positions;
+  tbody.innerHTML = list.map(p => {
+    const price = getLatestPrice(p.assetType);
+    const mktVal = p.quantity * price;
+    const cost = p.quantity * p.costPrice;
+    const pnl = p.status === '持有中' ? mktVal - cost : 0;
+    const pnlPct = cost ? ((pnl / cost) * 100).toFixed(1) : '0.0';
+    const typeTag = p.assetType === 'CEA' ? 'tag-p-amber' : p.assetType === 'CCER' ? 'tag-p-green' : 'tag-p-blue';
+    const statusTag = p.status === '持有中' ? 'tag-p-green' : p.status === '已卖出' ? 'tag-p-amber' : 'tag-p-rose';
+    const pnlColor = pnl >= 0 ? 'var(--success)' : 'var(--danger)';
+    return `<tr>
+      <td><span class="tag ${typeTag}">${p.assetType}</span></td>
+      <td>${p.projectName || '--'}</td>
+      <td>${p.vintage || '--'}</td>
+      <td>${p.quantity.toLocaleString()}</td>
+      <td>¥${p.costPrice.toFixed(2)}</td>
+      <td>¥${price.toFixed(2)}</td>
+      <td>¥${mktVal.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+      <td style="color:${pnlColor};font-weight:600">${pnl >= 0 ? '+' : ''}${pnl.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+      <td style="color:${pnlColor}">${pnl >= 0 ? '+' : ''}${pnlPct}%</td>
+      <td>
+        <button class="btn btn-sm btn-outline" onclick="editPosition(${p.id})" title="编辑"><i class="fa-solid fa-pen"></i></button>
+        ${p.status === '持有中' ? `<button class="btn btn-sm btn-primary" onclick="executeTransaction(${p.id})" title="交易"><i class="fa-solid fa-exchange-alt"></i></button>` : ''}
+        <button class="btn btn-sm btn-danger" onclick="deletePosition(${p.id})"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  renderPositionKPIs();
+}
+
+// ── Position CRUD ──
+function openPositionModal(id) {
+  document.getElementById('positionModalTitle').textContent = '新增持仓';
+  document.getElementById('posId').value = '';
+  document.getElementById('posAssetType').value = 'CEA';
+  document.getElementById('posProjectName').value = '';
+  document.getElementById('posMethodology').value = '';
+  document.getElementById('posVintage').value = '';
+  document.getElementById('posQuantity').value = 0;
+  document.getElementById('posCostPrice').value = 0;
+  document.getElementById('posAcquisitionDate').value = fmtDate(now);
+  document.getElementById('posNotes').value = '';
+  if (id) {
+    const p = positions.find(x => x.id === id);
+    if (p) {
+      document.getElementById('positionModalTitle').textContent = '编辑持仓';
+      document.getElementById('posId').value = p.id;
+      document.getElementById('posAssetType').value = p.assetType;
+      document.getElementById('posProjectName').value = p.projectName || '';
+      document.getElementById('posMethodology').value = p.methodology || '';
+      document.getElementById('posVintage').value = p.vintage || '';
+      document.getElementById('posQuantity').value = p.quantity;
+      document.getElementById('posCostPrice').value = p.costPrice;
+      document.getElementById('posAcquisitionDate').value = p.acquisitionDate;
+      document.getElementById('posNotes').value = p.notes || '';
+    }
+  }
+  document.getElementById('positionModal').classList.add('show');
+}
+function closePositionModal() { document.getElementById('positionModal').classList.remove('show'); }
+function savePosition() {
+  const id = document.getElementById('posId').value;
+  const obj = {
+    assetType: document.getElementById('posAssetType').value,
+    projectName: document.getElementById('posProjectName').value.trim(),
+    methodology: document.getElementById('posMethodology').value,
+    vintage: document.getElementById('posVintage').value.trim(),
+    quantity: parseInt(document.getElementById('posQuantity').value) || 0,
+    costPrice: parseFloat(document.getElementById('posCostPrice').value) || 0,
+    acquisitionDate: document.getElementById('posAcquisitionDate').value || fmtDate(now),
+    status: '持有中',
+    notes: document.getElementById('posNotes').value.trim()
+  };
+  if (!obj.assetType || !obj.quantity) { alert('请填写品种和数量'); return; }
+  if (id) {
+    const p = positions.find(x => x.id === parseInt(id));
+    if (p) { Object.assign(p, obj); }
+  } else {
+    obj.id = positionNextId++;
+    positions.push(obj);
+  }
+  savePositionsToStorage();
+  closePositionModal();
+  renderPositionTable();
+}
+function editPosition(id) { openPositionModal(id); }
+function deletePosition(id) {
+  if (confirm('确定要删除该持仓记录吗？关联的交易记录将保留。')) {
+    positions = positions.filter(c => c.id !== id);
+    savePositionsToStorage();
+    renderPositionTable();
+  }
+}
+
+// ── Transaction Logic ──
+function executeTransaction(posId) {
+  openTransactionModal(posId);
+}
+function openTransactionModal(posId) {
+  document.getElementById('transactionModalTitle').textContent = '新增交易';
+  document.getElementById('txnId').value = '';
+  document.getElementById('txnPositionId').value = posId || '';
+  document.getElementById('txnType').value = '卖出';
+  document.getElementById('txnQuantity').value = 0;
+  document.getElementById('txnPrice').value = 0;
+  document.getElementById('txnAmount').value = 0;
+  document.getElementById('txnCounterparty').value = '';
+  document.getElementById('txnNotes').value = '';
+  // Populate position select
+  const sel = document.getElementById('txnPositionSelect');
+  sel.innerHTML = '<option value="">-- 请选择 --</option>' + positions.filter(p => p.status === '持有中').map(p => {
+    const label = `[${p.assetType}] ${p.projectName || '无项目'} (${p.quantity.toLocaleString()}吨可用)`;
+    return `<option value="${p.id}">${label}</option>`;
+  }).join('');
+  if (posId) {
+    sel.value = posId;
+    const pos = positions.find(p => p.id === posId);
+    if (pos) {
+      document.getElementById('txnPrice').value = getLatestPrice(pos.assetType);
+    }
+  }
+  document.getElementById('transactionModal').classList.add('show');
+}
+function closeTransactionModal() { document.getElementById('transactionModal').classList.remove('show'); }
+function onTxnPositionChange() {
+  const posId = parseInt(document.getElementById('txnPositionSelect').value);
+  const pos = positions.find(p => p.id === posId);
+  if (pos) {
+    document.getElementById('txnPrice').value = getLatestPrice(pos.assetType);
+    calcTxnAmount();
+  }
+}
+function onTxnTypeChange() {
+  const type = document.getElementById('txnType').value;
+  const posId = parseInt(document.getElementById('txnPositionSelect').value);
+  const pos = positions.find(p => p.id === posId);
+  if ((type === '卖出' || type === '注销') && pos) {
+    document.getElementById('txnPrice').value = getLatestPrice(pos.assetType);
+  }
+}
+function calcTxnAmount() {
+  const qty = parseFloat(document.getElementById('txnQuantity').value) || 0;
+  const price = parseFloat(document.getElementById('txnPrice').value) || 0;
+  document.getElementById('txnAmount').value = (qty * price).toFixed(2);
+}
+function saveTransaction() {
+  const id = document.getElementById('txnId').value;
+  const posId = parseInt(document.getElementById('txnPositionSelect').value) || parseInt(document.getElementById('txnPositionId').value);
+  const type = document.getElementById('txnType').value;
+  const qty = parseInt(document.getElementById('txnQuantity').value) || 0;
+  const price = parseFloat(document.getElementById('txnPrice').value) || 0;
+  const amt = parseFloat(document.getElementById('txnAmount').value) || 0;
+  const counterparty = document.getElementById('txnCounterparty').value.trim();
+  const notes = document.getElementById('txnNotes').value.trim();
+  if (!posId || !qty) { alert('请选择持仓并填写数量'); return; }
+  const pos = positions.find(p => p.id === posId);
+  if (!pos) { alert('关联持仓不存在'); return; }
+  // Validate for sell/cancel
+  if (type === '卖出' || type === '注销') {
+    if (qty > pos.quantity) { alert(`操作数量超过持仓可用量 (${pos.quantity.toLocaleString()}吨)`); return; }
+    pos.quantity -= qty;
+    if (pos.quantity === 0) pos.status = type === '卖出' ? '已卖出' : '已注销';
+  } else if (type === '买入') {
+    // Create or add to a position
+    if (pos.status !== '持有中') { alert('只能对持有中的持仓进行买入操作'); return; }
+    pos.quantity += qty;
+  }
+  const txn = { id: id ? parseInt(id) : transactionNextId++, date: fmtDate(now), type, positionId: posId, assetType: pos.assetType, quantity: qty, price, amount: amt || qty * price, counterparty, notes };
+  if (id) {
+    const t = transactions.find(x => x.id === parseInt(id));
+    if (t) Object.assign(t, txn);
+  } else {
+    transactions.unshift(txn);
+  }
+  savePositionsToStorage();
+  saveTransactionsToStorage();
+  closeTransactionModal();
+  renderPositionTable();
+  renderTransactionLog();
+  renderRecentTransactions();
+}
+function deleteTransaction(id) {
+  if (confirm('确定要删除该交易记录吗？')) {
+    transactions = transactions.filter(t => t.id !== id);
+    saveTransactionsToStorage();
+    renderTransactionLog();
+    renderRecentTransactions();
+  }
+}
+
+// ── Render transaction log ──
+function renderTransactionLog(data) {
+  const tbody = document.querySelector('#transactionTable tbody');
+  const list = data || transactions;
+  tbody.innerHTML = list.map(t => {
+    const typeTag = t.type === '买入' ? 'tag-p-green' : t.type === '卖出' ? 'tag-p-rose' : t.type === '签发' ? 'tag-p-blue' : 'tag-p-amber';
+    return `<tr>
+      <td>${t.date}</td>
+      <td><span class="tag ${typeTag}">${t.type}</span></td>
+      <td><span class="tag ${t.assetType === 'CEA' ? 'tag-p-amber' : t.assetType === 'CCER' ? 'tag-p-green' : 'tag-p-blue'}">${t.assetType}</span></td>
+      <td>${t.quantity.toLocaleString()}</td>
+      <td>¥${t.price.toFixed(2)}</td>
+      <td>¥${t.amount.toLocaleString('zh-CN', { maximumFractionDigits: 0 })}</td>
+      <td>${t.counterparty || '--'}</td>
+      <td style="font-size:.78rem">${t.notes || '--'}</td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteTransaction(${t.id})"><i class="fa-solid fa-trash"></i></button></td>
+    </tr>`;
+  }).join('');
+}
+
+function renderRecentTransactions() {
+  const tbody = document.getElementById('recentTxnBody');
+  if (!tbody) return;
+  const list = transactions.slice(0, 5);
+  tbody.innerHTML = list.map(t => {
+    const typeTag = t.type === '买入' ? 'tag-p-green' : t.type === '卖出' ? 'tag-p-rose' : t.type === '签发' ? 'tag-p-blue' : 'tag-p-amber';
+    return `<tr>
+      <td>${t.date}</td>
+      <td><span class="tag ${typeTag}">${t.type}</span></td>
+      <td>${t.assetType}</td>
+      <td>${t.quantity.toLocaleString()}</td>
+      <td>¥${t.amount.toLocaleString()}</td>
+      <td style="font-size:.78rem">${t.notes || '--'}</td>
+    </tr>`;
+  }).join('');
+  if (!list.length) tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#999;padding:20px">暂无交易记录</td></tr>';
+}
+
+// ── Charts ──
+function renderPositionCharts() {
+  posValueChart = destroyChart(posValueChart);
+  posPieChart = destroyChart(posPieChart);
+
+  // Value trend (simulated 7-day)
+  const ctxV = document.getElementById('chartPosValue');
+  if (ctxV) {
+    const held = positions.filter(p => p.status === '持有中');
+    let baseVal = 0, ceaPrice = getLatestPrice('CEA'), ccerPrice = getLatestPrice('CCER');
+    held.forEach(p => {
+      const price = getLatestPrice(p.assetType);
+      baseVal += p.quantity * price;
+    });
+    const labels = [];
+    const vals = [];
+    for (let i = 6; i >= 0; i--) {
+      const d = new Date(now - i * 86400000);
+      labels.push(fmtDate(d).slice(5));
+      const rnd = 1 + (Math.random() - 0.5) * 0.04;
+      vals.push(Math.round(baseVal * rnd));
+    }
+    vals[6] = Math.round(baseVal);
+    posValueChart = new Chart(ctxV, {
+      type: 'line',
+      data: { labels, datasets: [{ label: '持仓市值 (元)', data: vals, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.08)', fill: true, tension: .3, pointRadius: 3, pointBackgroundColor: '#0d9488' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => '¥' + (v / 10000).toFixed(1) + '万' } } } }
+    });
+  }
+
+  // Pie by asset type
+  const ctxP = document.getElementById('chartPosPie');
+  if (ctxP) {
+    const held = positions.filter(p => p.status === '持有中');
+    const types = {};
+    held.forEach(p => { types[p.assetType] = (types[p.assetType] || 0) + p.quantity; });
+    const labels = Object.keys(types);
+    const data = Object.values(types);
+    const colors = { 'CEA': '#3b82f6', 'CCER': '#10b981', '试点配额': '#ff8f00' };
+    posPieChart = new Chart(ctxP, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: labels.map(l => colors[l] || '#95a5a6'), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } } } }
+    });
+  }
+}
+
+function renderStructureCharts() {
+  posStructPieChart = destroyChart(posStructPieChart);
+  posMethodPieChart = destroyChart(posMethodPieChart);
+  posVintageBarChart = destroyChart(posVintageBarChart);
+
+  const held = positions.filter(p => p.status === '持有中');
+
+  // Asset type pie (structure tab)
+  const ctxSP = document.getElementById('chartStructPie');
+  if (ctxSP) {
+    const types = {};
+    held.forEach(p => { types[p.assetType] = (types[p.assetType] || 0) + p.quantity; });
+    const labels = Object.keys(types);
+    const data = Object.values(types);
+    const colors = { 'CEA': '#3b82f6', 'CCER': '#10b981', '试点配额': '#ff8f00' };
+    posStructPieChart = new Chart(ctxSP, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: labels.map(l => colors[l] || '#95a5a6'), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true } } } }
+    });
+  }
+
+  // Methodology pie
+  const ctxMP = document.getElementById('chartMethodPie');
+  if (ctxMP) {
+    const methods = {};
+    held.forEach(p => {
+      const m = p.methodology ? p.methodology.split(' ')[0] : '未指定';
+      methods[m] = (methods[m] || 0) + p.quantity;
+    });
+    const labels = Object.keys(methods);
+    const data = Object.values(methods);
+    const bgColors = ['#10b981', '#06b6d4', '#3b82f6', '#ff8f00', '#ec4899', '#f59e0b', '#6366f1'];
+    posMethodPieChart = new Chart(ctxMP, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: bgColors.slice(0, labels.length), borderWidth: 0 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 10, usePointStyle: true, font: { size: 10 } } } } }
+    });
+  }
+
+  // Vintage bar chart
+  const ctxVB = document.getElementById('chartVintageBar');
+  if (ctxVB) {
+    const vintages = {};
+    held.forEach(p => { const v = p.vintage || '未指定'; vintages[v] = (vintages[v] || 0) + p.quantity; });
+    const labels = Object.keys(vintages);
+    const data = Object.values(vintages);
+    posVintageBarChart = new Chart(ctxVB, {
+      type: 'line',
+      data: { labels, datasets: [{ label: '数量 (吨)', data, borderColor: '#ff8f00', backgroundColor: 'transparent', pointBackgroundColor: '#fca5a5', pointBorderColor: '#ef4444', pointRadius: 5, pointHoverRadius: 7, tension: .3 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { ticks: { callback: v => (v / 10000).toFixed(1) + '万' } } } }
+    });
+  }
+}
+
+// ── Filter listeners ──
+document.getElementById('posTypeFilter').addEventListener('change', function() {
+  const t = this.value;
+  const s = document.getElementById('posStatusFilter').value;
+  renderPositionTable(positions.filter(p => (!t || p.assetType === t) && (!s || p.status === s)));
+});
+document.getElementById('posStatusFilter').addEventListener('change', function() {
+  const s = this.value;
+  const t = document.getElementById('posTypeFilter').value;
+  renderPositionTable(positions.filter(p => (!t || p.assetType === t) && (!s || p.status === s)));
+});
+
+document.getElementById('txnTypeFilter').addEventListener('change', renderTransactionLogFiltered);
+document.getElementById('txnOpFilter').addEventListener('change', renderTransactionLogFiltered);
+document.getElementById('txnDateFrom').addEventListener('change', renderTransactionLogFiltered);
+document.getElementById('txnDateTo').addEventListener('change', renderTransactionLogFiltered);
+
+function renderTransactionLogFiltered() {
+  const asset = document.getElementById('txnTypeFilter').value;
+  const type = document.getElementById('txnOpFilter').value;
+  const from = document.getElementById('txnDateFrom').value;
+  const to = document.getElementById('txnDateTo').value;
+  renderTransactionLog(transactions.filter(t => {
+    return (!asset || t.assetType === asset) && (!type || t.type === type) &&
+           (!from || t.date >= from) && (!to || t.date <= to);
+  }));
+}
+
+// ── Position tab switching ──
+document.querySelectorAll('#positionTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#positionTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('#section-positions .tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'dashboard') setTimeout(renderPositionCharts, 100);
+    if (tab === 'structure') setTimeout(renderStructureCharts, 100);
+  });
+});
+
+// ── Close modals on overlay click ──
+document.getElementById('positionModal').addEventListener('click', function(e) {
+  if (e.target === this) closePositionModal();
+});
+document.getElementById('transactionModal').addEventListener('click', function(e) {
+  if (e.target === this) closeTransactionModal();
+});
+
+// ═══════════════════ LEDGER MODULE ═══════════════════
+let ledgerEntries = [];
+let ledgerNextId = 1;
+
+function loadLedgerFromStorage() {
+  try {
+    const raw = localStorage.getItem('carbon_ledger');
+    if (raw) { ledgerEntries = JSON.parse(raw); if (ledgerEntries.length) ledgerNextId = Math.max(...ledgerEntries.map(e => e.id)) + 1; }
+  } catch(e) {}
+  if (!ledgerEntries.length) seedLedgerData();
+}
+function saveLedgerToStorage() { localStorage.setItem('carbon_ledger', JSON.stringify(ledgerEntries)); }
+
+function seedLedgerData() {
+  const today = fmtDate(now);
+  const ago = d => fmtDate(new Date(now - d * 86400000));
+  let n = 1;
+  ledgerEntries = [
+    { id:n++, no:'TXN-2026-0001', date:ago(7), type:'买入', assetType:'CEA', quantity:15000, price:89.5, amount:1342500, feeRate:0.3, fee:4027.5, net:1338472.5, counterparty:'上海环境能源交易所', status:'已结算', settleDate:ago(6), invoice:'INV-2026-0012', notes:'二级市场竞价交易' },
+    { id:n++, no:'TXN-2026-0002', date:ago(5), type:'卖出', assetType:'CCER', quantity:20000, price:80.5, amount:1610000, feeRate:0.3, fee:4830, net:1605170, counterparty:'深圳碳交所服务公司', status:'已结算', settleDate:ago(4), invoice:'INV-2026-0015', notes:'CCER现货交易' },
+    { id:n++, no:'TXN-2026-0003', date:ago(3), type:'买入', assetType:'CCER', quantity:30000, price:78.2, amount:2346000, feeRate:0.3, fee:7038, net:2338962, counterparty:'中碳资产管理有限公司', status:'已结算', settleDate:ago(2), invoice:'INV-2026-0018', notes:'大宗协议转让' },
+    { id:n++, no:'TXN-2026-0004', date:ago(1), type:'买入', assetType:'CEA', quantity:10000, price:91.2, amount:912000, feeRate:0.3, fee:2736, net:909264, counterparty:'湖北碳排放权交易中心', status:'待结算', settleDate:'', invoice:'', notes:'竞价交易，待T+1结算' },
+    { id:n++, no:'TXN-2026-0005', date:today, type:'卖出', assetType:'试点配额', quantity:5000, price:65.0, amount:325000, feeRate:0.2, fee:650, net:324350, counterparty:'北京绿色交易所', status:'待结算', settleDate:'', invoice:'', notes:'试点配额转让' },
+    { id:n++, no:'TXN-2026-0006', date:ago(10), type:'签发', assetType:'CCER', quantity:50000, price:0, amount:0, feeRate:0, fee:0, net:0, counterparty:'国家气候战略中心', status:'已结算', settleDate:ago(9), invoice:'', notes:'首批CCER签发' }
+  ];
+  ledgerNextId = n;
+  saveLedgerToStorage();
+}
+
+function generateLedgerNo() {
+  const yy = now.getFullYear();
+  const seq = String(ledgerNextId).padStart(4,'0');
+  return `TXN-${yy}-${seq}`;
+}
+
+// ── Render ledger table ──
+function renderLedgerTable(data) {
+  const tbody = document.querySelector('#ledgerTable tbody');
+  const list = data || ledgerEntries;
+  tbody.innerHTML = list.map(e => {
+    const typeTag = e.type === '买入' ? 'tag-p-green' : e.type === '卖出' ? 'tag-p-rose' : e.type === '签发' ? 'tag-p-blue' : 'tag-p-amber';
+    const assetTag = e.assetType === 'CEA' ? 'tag-p-amber' : e.assetType === 'CCER' ? 'tag-p-green' : 'tag-p-blue';
+    const statusTag = e.status === '已结算' ? 'tag-p-green' : 'tag-p-amber';
+    const amountColor = e.type === '买入' ? 'var(--danger)' : e.type === '卖出' ? 'var(--success)' : '';
+    return `<tr>
+      <td><code style="font-size:.78rem">${e.no}</code></td>
+      <td>${e.date}</td>
+      <td><span class="tag ${typeTag}">${e.type}</span></td>
+      <td><span class="tag ${assetTag}">${e.assetType}</span></td>
+      <td>${e.quantity.toLocaleString()}</td>
+      <td>¥${e.price.toFixed(2)}</td>
+      <td style="color:${amountColor};font-weight:600">¥${e.amount.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+      <td style="color:var(--text-secondary)">¥${e.fee.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+      <td style="font-weight:600">¥${e.net.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+      <td>${e.counterparty || '--'}</td>
+      <td><span class="tag ${statusTag}">${e.status}</span></td>
+      <td>
+        <button class="btn btn-sm btn-outline" onclick="editLedgerEntry(${e.id})" title="编辑"><i class="fa-solid fa-pen"></i></button>
+        <button class="btn btn-sm btn-danger" onclick="deleteLedgerEntry(${e.id})"><i class="fa-solid fa-trash"></i></button>
+      </td>
+    </tr>`;
+  }).join('');
+  renderSettlementKPIs();
+}
+
+// ── Ledger CRUD ──
+function openLedgerEntryModal(id) {
+  document.getElementById('ledgerModalTitle').textContent = '新增交易记录';
+  document.getElementById('ledgerId').value = '';
+  document.getElementById('ledgerNo').value = generateLedgerNo();
+  document.getElementById('ledgerAssetType').value = 'CEA';
+  document.getElementById('ledgerType').value = '买入';
+  document.getElementById('ledgerQty').value = 0;
+  document.getElementById('ledgerPrice').value = 0;
+  document.getElementById('ledgerAmount').value = 0;
+  document.getElementById('ledgerFeeRate').value = 0.3;
+  document.getElementById('ledgerFee').value = 0;
+  document.getElementById('ledgerNet').value = 0;
+  document.getElementById('ledgerCounterparty').value = '';
+  document.getElementById('ledgerDate').value = fmtDate(now);
+  document.getElementById('ledgerStatus').value = '待结算';
+  document.getElementById('ledgerSettleDate').value = '';
+  document.getElementById('ledgerInvoice').value = '';
+  document.getElementById('ledgerNotes').value = '';
+  if (id) {
+    const e = ledgerEntries.find(x => x.id === id);
+    if (e) {
+      document.getElementById('ledgerModalTitle').textContent = '编辑交易记录';
+      document.getElementById('ledgerId').value = e.id;
+      document.getElementById('ledgerNo').value = e.no;
+      document.getElementById('ledgerAssetType').value = e.assetType;
+      document.getElementById('ledgerType').value = e.type;
+      document.getElementById('ledgerQty').value = e.quantity;
+      document.getElementById('ledgerPrice').value = e.price;
+      document.getElementById('ledgerAmount').value = e.amount;
+      document.getElementById('ledgerFeeRate').value = e.feeRate;
+      document.getElementById('ledgerFee').value = e.fee;
+      document.getElementById('ledgerNet').value = e.net;
+      document.getElementById('ledgerCounterparty').value = e.counterparty;
+      document.getElementById('ledgerDate').value = e.date;
+      document.getElementById('ledgerStatus').value = e.status;
+      document.getElementById('ledgerSettleDate').value = e.settleDate || '';
+      document.getElementById('ledgerInvoice').value = e.invoice || '';
+      document.getElementById('ledgerNotes').value = e.notes || '';
+    }
+  }
+  document.getElementById('ledgerEntryModal').classList.add('show');
+}
+function closeLedgerEntryModal() { document.getElementById('ledgerEntryModal').classList.remove('show'); }
+
+function calcLedgerAmount() {
+  const qty = parseFloat(document.getElementById('ledgerQty').value) || 0;
+  const price = parseFloat(document.getElementById('ledgerPrice').value) || 0;
+  const amount = qty * price;
+  document.getElementById('ledgerAmount').value = amount.toFixed(2);
+  const feeRate = parseFloat(document.getElementById('ledgerFeeRate').value) || 0;
+  const fee = amount * feeRate / 100;
+  document.getElementById('ledgerFee').value = fee.toFixed(2);
+  document.getElementById('ledgerNet').value = (amount - fee).toFixed(2);
+}
+
+function saveLedgerEntry() {
+  const id = document.getElementById('ledgerId').value;
+  const obj = {
+    no: document.getElementById('ledgerNo').value.trim(),
+    date: document.getElementById('ledgerDate').value || fmtDate(now),
+    type: document.getElementById('ledgerType').value,
+    assetType: document.getElementById('ledgerAssetType').value,
+    quantity: parseInt(document.getElementById('ledgerQty').value) || 0,
+    price: parseFloat(document.getElementById('ledgerPrice').value) || 0,
+    amount: parseFloat(document.getElementById('ledgerAmount').value) || 0,
+    feeRate: parseFloat(document.getElementById('ledgerFeeRate').value) || 0,
+    fee: parseFloat(document.getElementById('ledgerFee').value) || 0,
+    net: parseFloat(document.getElementById('ledgerNet').value) || 0,
+    counterparty: document.getElementById('ledgerCounterparty').value.trim(),
+    status: document.getElementById('ledgerStatus').value,
+    settleDate: document.getElementById('ledgerSettleDate').value,
+    invoice: document.getElementById('ledgerInvoice').value.trim(),
+    notes: document.getElementById('ledgerNotes').value.trim()
+  };
+  if (!obj.no || !obj.quantity || !obj.counterparty) { alert('请填写交易编号、数量、对手方'); return; }
+  if (id) {
+    const e = ledgerEntries.find(x => x.id === parseInt(id));
+    if (e) { Object.assign(e, obj); }
+  } else {
+    obj.id = ledgerNextId++;
+    ledgerEntries.unshift(obj);
+  }
+  saveLedgerToStorage();
+  closeLedgerEntryModal();
+  renderLedgerTable();
+  renderPendingSettlements();
+}
+function editLedgerEntry(id) { openLedgerEntryModal(id); }
+function deleteLedgerEntry(id) {
+  if (confirm('确定要删除该记录吗？')) {
+    ledgerEntries = ledgerEntries.filter(e => e.id !== id);
+    saveLedgerToStorage();
+    renderLedgerTable();
+    renderPendingSettlements();
+  }
+}
+
+// ── Settlement KPIs & pending list ──
+function renderSettlementKPIs() {
+  let pendingAmt = 0, doneAmt = 0, pendingCount = 0, doneCount = 0;
+  ledgerEntries.forEach(e => {
+    // Only count buy/sell transactions for settlement
+    if (e.type === '买入' || e.type === '卖出') {
+      if (e.status === '待结算') { pendingAmt += e.amount; pendingCount++; }
+      else { doneAmt += e.amount; doneCount++; }
+    }
+  });
+  const total = pendingAmt + doneAmt;
+  const rate = total ? (doneAmt / total * 100).toFixed(1) : '0.0';
+  document.getElementById('settlePending').textContent = '¥' + pendingAmt.toLocaleString('zh-CN',{maximumFractionDigits:0});
+  document.getElementById('settlePendingCount').textContent = pendingCount + ' 笔待结算';
+  document.getElementById('settleDone').textContent = '¥' + doneAmt.toLocaleString('zh-CN',{maximumFractionDigits:0});
+  document.getElementById('settleDoneCount').textContent = doneCount + ' 笔已结算';
+  document.getElementById('settleRate').textContent = rate + '%';
+}
+function renderPendingSettlements() {
+  const tbody = document.getElementById('pendingSettleBody');
+  if (!tbody) return;
+  const pending = ledgerEntries.filter(e => e.status === '待结算' && (e.type === '买入' || e.type === '卖出'));
+  tbody.innerHTML = pending.map(e => `<tr>
+    <td><code style="font-size:.75rem">${e.no}</code></td>
+    <td>${e.counterparty}</td>
+    <td style="font-weight:600">¥${e.amount.toLocaleString('zh-CN',{maximumFractionDigits:0})}</td>
+    <td>${e.date}</td>
+    <td><button class="btn btn-sm btn-primary" onclick="markSettled(${e.id})">标记结算</button></td>
+  </tr>`).join('');
+  if (!pending.length) tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#999;padding:20px">暂无待结算记录 🎉</td></tr>';
+}
+
+function markSettled(id) {
+  const e = ledgerEntries.find(x => x.id === id);
+  if (e) { e.status = '已结算'; e.settleDate = fmtDate(now); }
+  saveLedgerToStorage();
+  renderLedgerTable();
+  renderPendingSettlements();
+}
+
+// ── Ledger charts ──
+function renderLedgerCharts() {
+  ledgerSettlePieChart = destroyChart(ledgerSettlePieChart);
+  ledgerMonthlyChart = destroyChart(ledgerMonthlyChart);
+  ledgerCpartyChart = destroyChart(ledgerCpartyChart);
+
+  // Settlement status pie
+  const ctxSP = document.getElementById('chartSettlePie');
+  if (ctxSP) {
+    let p = 0, d = 0;
+    ledgerEntries.forEach(e => {
+      if (e.type === '买入' || e.type === '卖出') {
+        if (e.status === '待结算') p += e.amount; else d += e.amount;
+      }
+    });
+    if (p === 0 && d === 0) { p = 1; d = 0; }
+    ledgerSettlePieChart = new Chart(ctxSP, {
+      type: 'doughnut',
+      data: { labels: ['待结算','已结算'], datasets: [{ data: [p, d], backgroundColor: ['#f59e0b','#10b981'], borderWidth: 2, borderColor: '#fff' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 16, usePointStyle: true, font: { size: 12 } } } } }
+    });
+  }
+
+  // Monthly flow chart
+  const ctxMF = document.getElementById('chartMonthlyFlow');
+  if (ctxMF) {
+    const months = [];
+    const buyData = [], sellData = [];
+    const nowDate = new Date();
+    for (let i = 5; i >= 0; i--) {
+      const d = new Date(nowDate.getFullYear(), nowDate.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+      months.push(key);
+      let bAmt = 0, sAmt = 0;
+      ledgerEntries.forEach(e => {
+        if (e.date.startsWith(key)) {
+          if (e.type === '买入') bAmt += e.net;
+          if (e.type === '卖出') sAmt += e.net;
+        }
+      });
+      buyData.push(Math.round(bAmt / 10000));
+      sellData.push(Math.round(sAmt / 10000));
+    }
+    ledgerMonthlyChart = new Chart(ctxMF, {
+      type: 'bar',
+      data: { labels: months, datasets: [
+        { label: '买入 (万元)', data: buyData, backgroundColor: '#ef4444', borderRadius: 4 },
+        { label: '卖出 (万元)', data: sellData, backgroundColor: '#10b981', borderRadius: 4 }
+      ]},
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 16 } } }, scales: { x: { stacked: false }, y: { stacked: false, ticks: { callback: v => v + '万' } } } }
+    });
+  }
+
+  // Counterparty pie
+  const ctxCP = document.getElementById('chartCounterparty');
+  if (ctxCP) {
+    const cpartyMap = {};
+    ledgerEntries.forEach(e => { cpartyMap[e.counterparty] = (cpartyMap[e.counterparty] || 0) + e.amount; });
+    const labels = Object.keys(cpartyMap);
+    const data = Object.values(cpartyMap);
+    const cpColors = ['#3b82f6','#10b981','#f59e0b','#8b5cf6','#ec4899','#06b6d4','#6366f1','#ef4444'];
+    ledgerCpartyChart = new Chart(ctxCP, {
+      type: 'doughnut',
+      data: { labels, datasets: [{ data, backgroundColor: cpColors.slice(0, labels.length), borderWidth: 2, borderColor: '#fff' }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { padding: 12, usePointStyle: true, font: { size: 10 } } } } }
+    });
+  }
+
+  // Stats KPIs
+  let totalBuy = 0, totalSell = 0, netFlow = 0;
+  ledgerEntries.forEach(e => {
+    if (e.type === '买入') { totalBuy += e.quantity; netFlow -= e.net; }
+    if (e.type === '卖出') { totalSell += e.quantity; netFlow += e.net; }
+  });
+  document.getElementById('statBuy').textContent = totalBuy.toLocaleString();
+  document.getElementById('statSell').textContent = totalSell.toLocaleString();
+  document.getElementById('statNet').textContent = (netFlow >= 0 ? '+' : '') + '¥' + netFlow.toLocaleString('zh-CN',{maximumFractionDigits:0});
+}
+
+// ── Filter listeners ──
+document.getElementById('ledgerTypeFilter').addEventListener('change', filterLedger);
+document.getElementById('ledgerOpFilter').addEventListener('change', filterLedger);
+document.getElementById('ledgerStatusFilter').addEventListener('change', filterLedger);
+document.getElementById('ledgerSearch').addEventListener('input', filterLedger);
+function filterLedger() {
+  const asset = document.getElementById('ledgerTypeFilter').value;
+  const type = document.getElementById('ledgerOpFilter').value;
+  const status = document.getElementById('ledgerStatusFilter').value;
+  const q = document.getElementById('ledgerSearch').value.toLowerCase();
+  renderLedgerTable(ledgerEntries.filter(e =>
+    (!asset || e.assetType === asset) && (!type || e.type === type) && (!status || e.status === status) &&
+    (!q || e.no.toLowerCase().includes(q) || e.counterparty.toLowerCase().includes(q))
+  ));
+}
+
+// ── Tab switching ──
+document.querySelectorAll('#ledgerTabs .tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#ledgerTabs .tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const tab = btn.dataset.tab;
+    document.querySelectorAll('#section-ledger .tab-pane').forEach(p => p.classList.remove('active'));
+    document.getElementById('tab-' + tab).classList.add('active');
+    if (tab === 'settlement') { renderSettlementKPIs(); renderPendingSettlements(); setTimeout(renderLedgerCharts, 100); }
+    if (tab === 'stats') setTimeout(renderLedgerCharts, 100);
+  });
+});
+
+// ── Close modal on overlay click ──
+document.getElementById('ledgerEntryModal').addEventListener('click', function(e) {
+  if (e.target === this) closeLedgerEntryModal();
+});
+
+// ═══════════════════ ROI MODULE ═══════════════════
+// Methodology parameter lookup: code → { unit, factor, defaultScale, period, label, field }
+const roiMethodParams = {
+  'CCER-14-001-V01': { unit:'area', factor:5.2,  defaultScale:1000,  period:30, label:'造林面积 (公顷)',      field:'林业碳汇', name:'造林碳汇' },
+  'CCER-14-002-V01': { unit:'area', factor:8.0,  defaultScale:500,   period:30, label:'红树林面积 (公顷)',    field:'林业碳汇', name:'红树林营造' },
+  'CCER-14-003-V01': { unit:'area', factor:6.5,  defaultScale:500,   period:30, label:'修复面积 (公顷)',      field:'林业碳汇', name:'滨海盐沼植被修复' },
+  'CCER-14-004-V01': { unit:'area', factor:7.0,  defaultScale:300,   period:30, label:'修复面积 (公顷)',      field:'林业碳汇', name:'海草床植被修复' },
+  'CCER-01-001-V01': { unit:'energy', factor:0.86, defaultScale:20000, period:21, label:'年均发电量 (MWh)',   field:'可再生能源', name:'并网光热发电' },
+  'CCER-01-002-V01': { unit:'energy', factor:0.86, defaultScale:50000, period:21, label:'年均发电量 (MWh)',   field:'可再生能源', name:'并网海上风力发电' },
+  'CCER-01-004-V01': { unit:'energy', factor:0.95, defaultScale:10000, period:21, label:'年制氢量 (吨)',       field:'可再生能源', name:'可再生能源电解水制氢' },
+  'CCER-07-001-V01': { unit:'energy', factor:0.75, defaultScale:5000,  period:10, label:'年节电量 (MWh)',      field:'工业节能',   name:'公路隧道照明系统节能' },
+  'CCER-10-001-V01': { unit:'gas',   factor:12.8, defaultScale:500,   period:21, label:'瓦斯利用量 (万m³/年)', field:'甲烷回收', name:'煤矿低浓度瓦斯利用' },
+  'CCER-10-002-V01': { unit:'gas',   factor:10.5, defaultScale:300,   period:21, label:'伴生气量 (万m³/年)',  field:'甲烷回收', name:'海上油田伴生气回收利用' },
+  'CCER-10-003-V01': { unit:'gas',   factor:8.2,  defaultScale:200,   period:10, label:'放喷气量 (万m³/年)',  field:'甲烷回收', name:'陆上气田试气放喷气回收' },
+  'CCER-10-004-V01': { unit:'gas',   factor:7.5,  defaultScale:200,   period:10, label:'伴生气量 (万m³/年)',  field:'甲烷回收', name:'陆上油田低气量伴生气回收' },
+  'CCER-11-001-V01': { unit:'custom',factor:1.0,  defaultScale:1000,  period:10, label:'SF6回收量 (kg/年)',   field:'工业节能', name:'电气设备六氟化硫回收净化' },
+  'CCER-15-001-V01': { unit:'head',  factor:15.0, defaultScale:5000,  period:21, label:'年出栏量 (头)',       field:'甲烷回收', name:'规模化猪场粪污沼气回收' },
+  'CCER-15-002-V01': { unit:'ton',   factor:13.5, defaultScale:10000, period:21, label:'年处理量 (吨)',       field:'甲烷回收', name:'农业废弃物集中处理' },
+};
+
+function onRoiTypeChange() {
+  const code = document.getElementById('roiProjType').value;
+  const params = roiMethodParams[code];
+  if (!params) return;
+  // Update scale label
+  document.getElementById('roiScaleLabel').textContent = params.label;
+  document.getElementById('roiScale').value = params.defaultScale;
+  // Update period dropdown
+  const periodSel = document.getElementById('roiPeriod');
+  const periodOpts = { 10:'10年 (固定)', 21:'3×7年 (可更新)', 30:'30年 (固定)' };
+  periodSel.innerHTML = '';
+  for (const [v, label] of Object.entries(periodOpts)) {
+    const opt = document.createElement('option');
+    opt.value = v;
+    opt.textContent = label;
+    if (parseInt(v) === params.period) opt.selected = true;
+    periodSel.appendChild(opt);
+  }
+  // Show method description
+  const m = methodologyData.find(m => m.code === code);
+  document.getElementById('roiMethodDesc').textContent = m ? '📋 ' + m.code + ' | ' + m.condition : '';
+  autoCalcRoiER();
+}
+
+function autoCalcRoiER() {
+  const code = document.getElementById('roiProjType').value;
+  const params = roiMethodParams[code];
+  if (!params) return;
+  const scale = parseFloat(document.getElementById('roiScale').value) || params.defaultScale;
+  const annualER = Math.round(scale * params.factor);
+  document.getElementById('roiAnnualER').value = annualER;
+}
+
+function calculateIRR(cashFlows) {
+  let low = -0.99, high = 5.0;
+  for (let i = 0; i < 60; i++) {
+    const mid = (low + high) / 2;
+    let npv = 0;
+    for (let j = 0; j < cashFlows.length; j++) {
+      npv += cashFlows[j] / Math.pow(1 + mid, j);
+    }
+    if (Math.abs(npv) < 0.1) return mid;
+    if (npv > 0) high = mid; else low = mid;
+  }
+  return (low + high) / 2;
+}
+
+function calculateROI() {
+  const code = document.getElementById('roiProjType').value;
+  const params = roiMethodParams[code];
+  const m = methodologyData.find(m => m.code === code);
+  const annualER = parseInt(document.getElementById('roiAnnualER').value) || 0;
+  const period = parseInt(document.getElementById('roiPeriod').value) || 30;
+  const price = parseFloat(document.getElementById('roiPrice').value) || 78.5;
+  const costPDD = parseFloat(document.getElementById('roiCostPDD').value) || 0;
+  const costValidation = parseFloat(document.getElementById('roiCostValidation').value) || 0;
+  const costReg = parseFloat(document.getElementById('roiCostReg').value) || 0;
+  const costMonitor = parseFloat(document.getElementById('roiCostMonitor').value) || 0;
+  const costVerify = parseFloat(document.getElementById('roiCostVerify').value) || 0;
+  const verifyFreq = parseInt(document.getElementById('roiVerifyFreq').value) || 5;
+  const costOther = parseFloat(document.getElementById('roiCostOther').value) || 0;
+  const scale = parseFloat(document.getElementById('roiScale').value) || 0;
+
+  if (!annualER) { alert('请输入年均减排量'); return; }
+
+  const annualRevenue = annualER * price / 10000;
+  const totalRevenue = annualRevenue * period;
+  const verifyCount = Math.floor(period / verifyFreq);
+  const totalCost = costPDD + costValidation + costReg + (costMonitor * period) + (costVerify * verifyCount) + costOther;
+  const netProfit = totalRevenue - totalCost;
+
+  const cashFlows = [];
+  const upfrontCosts = costPDD + costValidation + costReg + costOther;
+  cashFlows.push(-upfrontCosts);
+  for (let y = 1; y <= period; y++) {
+    let annualCost = costMonitor;
+    if (y % verifyFreq === 0) annualCost += costVerify;
+    cashFlows.push(annualRevenue - annualCost);
+  }
+
+  const irr = calculateIRR(cashFlows);
+  let cumulative = cashFlows[0], payback = period + 1;
+  for (let y = 1; y <= period; y++) {
+    cumulative += cashFlows[y];
+    if (cumulative >= 0 && payback > period) {
+      const prev = cumulative - cashFlows[y];
+      payback = y - 1 + Math.abs(prev) / (cumulative - prev);
+    }
+  }
+  const paybackStr = payback > period ? '>' + period + '年' : payback.toFixed(1) + ' 年';
+  const roi = netProfit / totalCost * 100;
+
+  // Show results
+  document.getElementById('roiPlaceholder').style.display = 'none';
+  document.getElementById('roiResults').style.display = '';
+  document.getElementById('roiAnnual').textContent = annualER.toLocaleString();
+  document.getElementById('roiRevenue').textContent = annualRevenue.toFixed(1);
+  document.getElementById('roiTotalRevenue').textContent = totalRevenue.toFixed(0);
+  document.getElementById('roiTotalCost').textContent = totalCost.toFixed(0);
+  document.getElementById('roiNetProfit').textContent = netProfit.toFixed(0);
+  document.getElementById('roiIRR').textContent = (irr * 100).toFixed(1) + '%';
+  document.getElementById('roiPayback').textContent = paybackStr;
+
+  const irrEl = document.getElementById('roiIRR');
+  const profitEl = document.getElementById('roiNetProfit');
+  if (netProfit >= 0) profitEl.style.color = 'var(--success)'; else profitEl.style.color = 'var(--danger)';
+  if (irr >= 0.08) irrEl.style.color = 'var(--success)'; else if (irr >= 0) irrEl.style.color = 'var(--warning)'; else irrEl.style.color = 'var(--danger)';
+
+  // Cashflow chart
+  roiCashflowChart = destroyChart(roiCashflowChart);
+  const ctx = document.getElementById('chartRoiCashflow');
+  if (ctx) {
+    const cumLabels = [], cumData = [], annualData = [];
+    let cum = cashFlows[0];
+    cumLabels.push('0'); cumData.push(Math.round(cum));
+    for (let y = 1; y <= period; y++) {
+      cum += cashFlows[y];
+      cumLabels.push(String(y));
+      cumData.push(Math.round(cum));
+      annualData.push(Math.round(cashFlows[y]));
+    }
+    roiCashflowChart = new Chart(ctx, {
+      type: 'line',
+      data: {
+        labels: cumLabels,
+        datasets: [
+          { label: '累计净现金流 (万元)', data: cumData, borderColor: '#0d9488', backgroundColor: 'rgba(13,148,136,0.08)', fill: true, tension: .3, pointRadius: 2, yAxisID: 'y' },
+          { label: '年度净现金流 (万元)', data: [null, ...annualData], borderColor: '#f59e0b', backgroundColor: 'transparent', borderDash: [4,3], tension: .3, pointRadius: 3, pointBackgroundColor: '#f59e0b', yAxisID: 'y' }
+        ]
+      },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'top', labels: { usePointStyle: true, padding: 16, font: { size: 10 } } } }, scales: { y: { ticks: { callback: v => v + '万' } } } }
+    });
+  }
+
+  // Scenario analysis
+  const scenarios = [
+    { name: '🐻 悲观', factor: 0.7 },
+    { name: '🔶 谨慎', factor: 0.85 },
+    { name: '📊 基准', factor: 1.0 },
+    { name: '🔷 乐观', factor: 1.15 },
+    { name: '🐂 牛市', factor: 1.3 }
+  ];
+  document.getElementById('roiScenarioBody').innerHTML = scenarios.map(s => {
+    const p = price * s.factor;
+    const rev = annualRevenue * s.factor * period;
+    const np = rev - totalCost;
+    const scf = [];
+    scf.push(-upfrontCosts);
+    for (let y = 1; y <= period; y++) {
+      let ac = costMonitor;
+      if (y % verifyFreq === 0) ac += costVerify;
+      scf.push(annualRevenue * s.factor - ac);
+    }
+    const sirr = calculateIRR(scf);
+    let scum = scf[0], spb = period + 1;
+    for (let y = 1; y <= period; y++) { scum += scf[y]; if (scum >= 0 && spb > period) { const prev = scum - scf[y]; spb = y - 1 + Math.abs(prev) / (scum - prev); } }
+    const spbStr = spb > period ? '>' + period + '年' : spb.toFixed(1) + '年';
+    const npColor = np >= 0 ? 'var(--success)' : 'var(--danger)';
+    return `<tr>
+      <td><strong>${s.name}</strong></td>
+      <td>¥${p.toFixed(1)}</td>
+      <td>${rev.toFixed(0)} 万</td>
+      <td style="color:${npColor};font-weight:600">${np.toFixed(0)} 万</td>
+      <td>${(sirr * 100).toFixed(1)}%</td>
+      <td>${spbStr}</td>
+    </tr>`;
+  }).join('');
+
+  // ── Generate analysis report ──
+  document.getElementById('roiReport').style.display = '';
+  const verdict = irr >= 0.12 ? '✅ 强烈推荐 — 项目 IRR 超过 12%，具有良好的投资回报，建议积极推进开发。'
+    : irr >= 0.08 ? '👍 建议推进 — 项目 IRR 处于合理区间，建议在控制成本的前提下推进。'
+    : irr >= 0.04 ? '⚠️ 谨慎评估 — 项目 IRR 偏低，建议优化成本结构或等待碳价上涨后再决策。'
+    : '❌ 不建议 — 项目在当前碳价和成本条件下不具备经济可行性，建议暂缓。';
+  document.getElementById('roiReportContent').innerHTML = `
+    <p><strong>📌 项目概况：</strong>基于方法学 <strong>${m.code} ${m.name}</strong>（${m.field}），项目规模 ${scale.toLocaleString()}，计入期 <strong>${period} 年</strong>，年均减排量 <strong>${annualER.toLocaleString()} tCO₂e</strong>。</p>
+    <p><strong>💰 财务分析：</strong>总投资 <strong>${totalCost.toFixed(0)} 万元</strong>（前期 ${upfrontCosts.toFixed(0)} 万 + 运营 ${(totalCost - upfrontCosts).toFixed(0)} 万），计入期总收入 <strong>${totalRevenue.toFixed(0)} 万元</strong>，净利润 <strong style="color:${netProfit >= 0 ? 'var(--success)' : 'var(--danger)'}">${netProfit.toFixed(0)} 万元</strong>，投资回报率 <strong>${roi.toFixed(1)}%</strong>。</p>
+    <p><strong>📈 核心指标：</strong>IRR = <strong>${(irr * 100).toFixed(1)}%</strong>，投资回收期 <strong>${paybackStr}</strong>，每吨 CO₂e 开发成本 <strong>¥${(totalCost * 10000 / (annualER * period)).toFixed(1)}</strong>。</p>
+    <p style="margin-top:8px;padding:8px;background:#fff;border-radius:6px;font-weight:600;color:var(--text)">${verdict}</p>
+  `;
+}
+
+// Init: set current CCER price & trigger methodology dropdown
+(function() {
+  const latestCCER = CCER_DAILY && CCER_DAILY.length ? CCER_DAILY[CCER_DAILY.length - 1].price : 78.5;
+  const el = document.getElementById('roiCurrentPrice');
+  if (el) el.textContent = latestCCER.toFixed(2);
+  const priceInput = document.getElementById('roiPrice');
+  if (priceInput) priceInput.value = latestCCER.toFixed(1);
+  // Initialize methodology params on load
+  if (typeof onRoiTypeChange === 'function') onRoiTypeChange();
+})();
+
+// ═══════════════════ AUTH MODULE ═══════════════════
+function loadUsers() {
+  let users = null;
+  try {
+    const raw = localStorage.getItem('carbon_users');
+    if (raw) users = JSON.parse(raw);
+  } catch(e) {}
+  if (!users || !Array.isArray(users) || users.length === 0) {
+    users = [{ username: 'admin', password: 'admin123', role: 'admin', createdAt: new Date().toISOString() }];
+    saveUsers(users);
+  }
+  return users;
+}
+function saveUsers(users) {
+  localStorage.setItem('carbon_users', JSON.stringify(users));
+}
+
+// Tab switching
+document.querySelectorAll('#authTabs .auth-tab').forEach(tab => {
+  tab.addEventListener('click', () => {
+    document.querySelectorAll('#authTabs .auth-tab').forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    const target = tab.dataset.tab;
+    document.getElementById('loginForm').style.display = target === 'login' ? '' : 'none';
+    document.getElementById('registerForm').style.display = target === 'register' ? '' : 'none';
+    document.getElementById('loginError').textContent = '';
+    document.getElementById('regError').textContent = '';
+    document.getElementById('regSuccess').textContent = '';
+  });
+});
+
+function doLogin() {
+  const username = document.getElementById('loginUser').value.trim();
+  const password = document.getElementById('loginPass').value;
+  const errEl = document.getElementById('loginError');
+  errEl.textContent = '';
+  if (!username || !password) { errEl.textContent = '请输入用户名和密码'; return; }
+  const users = loadUsers();
+  const user = users.find(u => u.username === username && u.password === password);
+  if (!user) { errEl.textContent = '用户名或密码错误'; return; }
+  sessionStorage.setItem('carbon_currentUser', JSON.stringify({ username: user.username, role: user.role }));
+  onLoginSuccess(user);
+}
+
+function doRegister() {
+  const username = document.getElementById('regUser').value.trim();
+  const password = document.getElementById('regPass').value;
+  const password2 = document.getElementById('regPass2').value;
+  const errEl = document.getElementById('regError');
+  const successEl = document.getElementById('regSuccess');
+  errEl.textContent = '';
+  successEl.textContent = '';
+  if (!username || username.length < 3) { errEl.textContent = '用户名至少3位'; return; }
+  if (!password || password.length < 4) { errEl.textContent = '密码至少4位'; return; }
+  if (password !== password2) { errEl.textContent = '两次密码不一致'; return; }
+  const users = loadUsers();
+  if (users.find(u => u.username === username)) { errEl.textContent = '用户名已存在'; return; }
+  users.push({ username, password, role: 'user', createdAt: new Date().toISOString() });
+  saveUsers(users);
+  document.getElementById('regUser').value = '';
+  document.getElementById('regPass').value = '';
+  document.getElementById('regPass2').value = '';
+  successEl.textContent = '注册成功！请切换到登录标签进行登录';
+  // Auto switch to login after 2 seconds
+  setTimeout(() => {
+    document.querySelector('#authTabs .auth-tab[data-tab="login"]').click();
+  }, 2000);
+}
+
+function onLoginSuccess(user) {
+  document.getElementById('authOverlay').classList.remove('show');
+  document.getElementById('displayUserName').textContent = user.username;
+  document.getElementById('topbarDefaultInfo').style.display = 'flex';
+  document.getElementById('topbarUser').style.display = 'flex';
+  if (user.role === 'admin') {
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.add('visible'));
+  } else {
+    document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('visible'));
+  }
+}
+
+function doLogout() {
+  sessionStorage.removeItem('carbon_currentUser');
+  document.getElementById('authOverlay').classList.add('show');
+  document.getElementById('topbarDefaultInfo').style.display = 'none';
+  document.getElementById('topbarUser').style.display = 'none';
+  document.querySelectorAll('.admin-only').forEach(el => el.classList.remove('visible'));
+  document.getElementById('loginUser').value = '';
+  document.getElementById('loginPass').value = '';
+  document.getElementById('loginError').textContent = '';
+  // Reset to dashboard
+  document.querySelectorAll('#sidebarNav a').forEach(x => x.classList.remove('active'));
+  const dashLink = document.querySelector('#sidebarNav a[data-section="dashboard"]');
+  if (dashLink) dashLink.classList.add('active');
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  const dashSec = document.getElementById('section-dashboard');
+  if (dashSec) dashSec.classList.add('active');
+  document.getElementById('topbarTitle').textContent = titleMap['dashboard'];
+}
+
+// Enter key support for login/register
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+document.getElementById('regPass2').addEventListener('keydown', e => { if (e.key === 'Enter') doRegister(); });
+
+function init() {
+  // Auth guard — restore login state from sessionStorage
+  const stored = sessionStorage.getItem('carbon_currentUser');
+  if (stored) {
+    try {
+      const user = JSON.parse(stored);
+      onLoginSuccess(user);
+    } catch(e) {
+      sessionStorage.removeItem('carbon_currentUser');
+    }
+  }
+  renderKPIs();
+  renderPilotMarkets();
+  renderEUADetail();
+  renderVCMMarkets();
+  renderVCMDetailed();
+  renderGlobalEtsCompare();
+  renderNews();
+  renderCustomerTable();
+  renderBiddingTable();
+  renderMethTable();
+  renderDashboardCharts();
+  loadPositionsFromStorage();
+  renderPositionTable();
+  renderTransactionLog();
+  renderRecentTransactions();
+  loadLedgerFromStorage();
+  renderLedgerTable();
+  renderPendingSettlements();
+}
+
+// ═══════════════════ ADMIN CRUD ═══════════════════
+function renderUserTable() {
+  const users = loadUsers();
+  const currentUser = (() => {
+    try { const u = sessionStorage.getItem('carbon_currentUser'); return u ? JSON.parse(u) : null; }
+    catch(e) { return null; }
+  })();
+  const tbody = document.getElementById('userTableBody');
+  if (!tbody) return;
+  tbody.innerHTML = users.map((u, i) => {
+    const isCurrent = currentUser && currentUser.username === u.username;
+    const roleTag = u.role === 'admin'
+      ? '<span class="tag tag-green">管理员</span>'
+      : '<span class="tag tag-blue">普通用户</span>';
+    const label = isCurrent ? ' (当前用户)' : '';
+    const actions = '<div class="action-btns">'
+      + '<button class="btn btn-outline btn-sm" onclick="openUserModal(' + i + ')"><i class="fa-solid fa-pen-to-square"></i></button>'
+      + '<button class="btn btn-danger btn-sm" onclick="deleteUser(' + i + ')"><i class="fa-solid fa-trash"></i></button>'
+      + '</div>';
+    const date = u.createdAt ? new Date(u.createdAt).toLocaleDateString('zh-CN') : '—';
+    return '<tr><td><strong>' + u.username + '</strong>' + label + '</td><td>' + roleTag + '</td><td>' + date + '</td><td>' + actions + '</td></tr>';
+  }).join('');
+}
+
+function openUserModal(index) {
+  const users = loadUsers();
+  const modal = document.getElementById('userModal');
+  const title = document.getElementById('userModalTitle');
+  const pwdOptional = document.getElementById('pwdOptional');
+  if (index !== null && index !== undefined) {
+    // Edit mode
+    const u = users[index];
+    document.getElementById('editUserId').value = index;
+    document.getElementById('userName').value = u.username;
+    document.getElementById('userPassword').value = '';
+    document.getElementById('userRole').value = u.role;
+    title.textContent = '编辑用户';
+    pwdOptional.textContent = '(留空则不修改)';
+  } else {
+    // Create mode
+    document.getElementById('editUserId').value = '';
+    document.getElementById('userName').value = '';
+    document.getElementById('userPassword').value = '';
+    document.getElementById('userRole').value = 'user';
+    title.textContent = '新增用户';
+    pwdOptional.textContent = '*';
+  }
+  modal.classList.add('show');
+}
+
+function closeUserModal() {
+  document.getElementById('userModal').classList.remove('show');
+}
+
+function saveUser() {
+  const editId = document.getElementById('editUserId').value;
+  const username = document.getElementById('userName').value.trim();
+  const password = document.getElementById('userPassword').value;
+  const role = document.getElementById('userRole').value;
+  if (!username) { alert('请输入用户名'); return; }
+  const users = loadUsers();
+  const isEdit = editId !== '';
+  if (isEdit) {
+    // Editing existing user
+    const idx = parseInt(editId);
+    // Check name uniqueness (exclude self)
+    if (users.find((u, i) => u.username === username && i !== idx)) { alert('用户名已存在'); return; }
+    users[idx].username = username;
+    users[idx].role = role;
+    if (password) users[idx].password = password;
+  } else {
+    // Creating new user
+    if (!password) { alert('请输入密码'); return; }
+    if (password.length < 4) { alert('密码至少4位'); return; }
+    if (users.find(u => u.username === username)) { alert('用户名已存在'); return; }
+    users.push({ username, password, role, createdAt: new Date().toISOString() });
+  }
+  saveUsers(users);
+  closeUserModal();
+  renderUserTable();
+  // If current user edited their own role, refresh the onLoginSuccess state
+  const currentUser = (() => {
+    try { const u = sessionStorage.getItem('carbon_currentUser'); return u ? JSON.parse(u) : null; }
+    catch(e) { return null; }
+  })();
+  if (currentUser && currentUser.username === username) {
+    currentUser.role = role;
+    sessionStorage.setItem('carbon_currentUser', JSON.stringify(currentUser));
+    onLoginSuccess(currentUser);
+  }
+}
+
+function deleteUser(index) {
+  const users = loadUsers();
+  const u = users[index];
+  const currentUser = (() => {
+    try { const cu = sessionStorage.getItem('carbon_currentUser'); return cu ? JSON.parse(cu) : null; }
+    catch(e) { return null; }
+  })();
+  if (currentUser && currentUser.username === u.username) {
+    alert('不能删除当前登录用户');
+    return;
+  }
+  if (!confirm('确定要删除用户 "' + u.username + '" 吗？此操作不可恢复。')) return;
+  users.splice(index, 1);
+  saveUsers(users);
+  renderUserTable();
+}
+
+document.addEventListener('DOMContentLoaded', init);
+
+// Close modal on overlay click
+document.getElementById('customerModal').addEventListener('click', function(e) {
+  if (e.target === this) closeCustomerModal();
+});
+document.getElementById('userModal').addEventListener('click', function(e) {
+  if (e.target === this) closeUserModal();
+});
+</script>
+</body>
+</html>
